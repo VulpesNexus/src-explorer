@@ -1,0 +1,7 @@
+# Byte-exact: no line ending is converted.
+* -text
+
+*.png binary
+*.ico binary
+*.dll binary
+*.ttf binary

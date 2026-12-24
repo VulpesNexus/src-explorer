@@ -1,0 +1,155 @@
+{
+  "build_count": 20,
+  "builds": {
+    "081aff783fc79afa7c41a1d826fdca61bb40b1d262686ca3e2049919ff6dedab": {
+      "build": "Burnout 1 (Retail) (PAL) (GBOP) (GameCube)",
+      "dirs": [],
+      "files": [
+        "misc/pspbrwse.jbf"
+      ]
+    },
+    "16f01a3a4950a2f1e4741fd82e3e3578c9c32c9d26a748948cbf8a789df4089c": {
+      "build": "Burnout 3 (Demo) (NTSC-U) (2004-11-16) (Xbox)",
+      "dirs": [],
+      "files": [
+        "burnout3.jpg"
+      ]
+    },
+    "17634b1e35be50d7e0b8438f200ccc619fbfe2e36c40ae355e9a91d53f7b2a25": {
+      "build": "Burnout 3 (Demo) (NTSC-U) (2004-11-03) (Xbox)",
+      "dirs": [],
+      "files": [
+        "burnout3.jpg"
+      ]
+    },
+    "23ccc0d14e8e5a775ff3694d8648f41026b46d66f01e79650155ed14909a6519": {
+      "build": "Burnout Legends (Demo) (PAL) (2005-07-08) (PSP)",
+      "dirs": [
+        "psp_game/usrdir/lemmings",
+        "psp_game/usrdir/medievil",
+        "psp_game/usrdir/mercury",
+        "psp_game/usrdir/rd2demo",
+        "psp_game/usrdir/uces00001",
+        "psp_game/usrdir/vtwt"
+      ],
+      "files": []
+    },
+    "2c24c2b6dab1a9a5ccf981f8e498c9b9d9c3ca9339dc1c1124e679f5adc04a81": {
+      "build": "Burnout Revenge (Retail) (Asia) (04A4BD54) (Xbox 360)",
+      "dirs": [
+        "$systemupdate"
+      ],
+      "files": []
+    },
+    "407bfb0f7686314da8eb608b9a7fa3d6077b32333aa521ff9a91ae0fd2277bb7": {
+      "build": "Burnout Revenge (Retail) (Asia) (SLAJ-25066) (PS2)",
+      "dirs": [
+        "street"
+      ],
+      "files": []
+    },
+    "51e0e29d23db70cdff17aaf4219191137be8e94a2260fdddfba760d657047f10": {
+      "build": "Burnout Revenge (Retail) (PAL) (213B2D4C) (Xbox 360)",
+      "dirs": [
+        "$systemupdate"
+      ],
+      "files": []
+    },
+    "5258c75d9ae649ed4fb71d4e2fe8808545db16092cfe764ea1a2504f5aae2e2d": {
+      "build": "Burnout Revenge (Retail) (NTSC-U) (223759FA) (Xbox 360)",
+      "dirs": [
+        "$systemupdate"
+      ],
+      "files": []
+    },
+    "5c0b34ef0ed8e1dd8ccf257259f54929dea158eec7552fc3a2862d61c52e113e": {
+      "build": "Burnout Revenge (Prototype) (PAL) (2006-02-07) (Xbox 360)",
+      "dirs": [
+        "$systemupdate"
+      ],
+      "files": []
+    },
+    "77d0c330baea53ec7ca7770292f7983aebef04dd1d00f0cfe90974d7e53af5ea": {
+      "build": "Burnout Revenge (Retail) (NTSC-J) (26EE80ED) (Xbox 360)",
+      "dirs": [
+        "$systemupdate"
+      ],
+      "files": []
+    },
+    "7deff7c10a97fd27b866b57247f7d673b0079203be922fd24c4be81bc55de7c8": {
+      "build": "Burnout Revenge (Retail) (PAL) (29FD0247) (Xbox 360)",
+      "dirs": [
+        "$systemupdate"
+      ],
+      "files": []
+    },
+    "913a3bcbcd735a435aac676ef1055737a86f9bbac26611344788c5e5ef953c6f": {
+      "build": "Burnout 3 (Retail) (PAL) (SLES-52584) (PS2)",
+      "dirs": [
+        "nfsunder"
+      ],
+      "files": []
+    },
+    "a1cf3e484f10b864015e575cfb14af08e4d3c3e4fd93ee29a55168358b7bcdea": {
+      "build": "Burnout 3 (Retail) (PAL) (SLES-52585) (PS2)",
+      "dirs": [
+        "nfsunder"
+      ],
+      "files": []
+    },
+    "a847b760d87c5a5403f1db2913383de1c84537ca70e2714c04024c835ef3fcd1": {
+      "build": "Burnout Revenge (Retail) (Korea) (04F27E18) (Xbox 360)",
+      "dirs": [
+        "$systemupdate"
+      ],
+      "files": []
+    },
+    "b2457718069c6644c00331bf4a8bfbab66102816a4dad414583fa8e1706555d7": {
+      "build": "Burnout 1 (Retail) (NTSC-U) (GBOE) (GameCube)",
+      "dirs": [],
+      "files": [
+        "misc/pspbrwse.jbf"
+      ]
+    },
+    "b59a1030a440e8ac8dca4a31f631dff9ed8eb5ef388e31c8121c00007a2067dd": {
+      "build": "Burnout 3 (Prototype) (NTSC-U) (2004-07-20) (PS2)",
+      "dirs": [
+        "nfsunder"
+      ],
+      "files": []
+    },
+    "cb669d7bee3b373b0950154c5bee97953d9dd681a42fc646268b162817b20f3f": {
+      "build": "Burnout 3 (Prototype) (PAL) (2004-07-20) (PS2)",
+      "dirs": [
+        "nfsunder"
+      ],
+      "files": []
+    },
+    "e118dba952bf9fde6a04ee284bb1f06fa0bb49c9e04bbe762af1039dcc443c66": {
+      "build": "Burnout 3 (Retail) (NTSC-U) (SLUS-21050) (PS2)",
+      "dirs": [
+        "nfsunder"
+      ],
+      "files": []
+    },
+    "e603ed0448b67b5898ed6a12d6c3fa4719eba4ebea44cfccfc9d081186f5f604": {
+      "build": "Burnout 1 (Prototype) (NTSC-U) (2002-03-06) (GameCube)",
+      "dirs": [],
+      "files": [
+        "misc/pspbrwse.jbf"
+      ]
+    },
+    "f9cce86bdf4aff5dc44d2098b71f357ec9c33a686457ac39d200632486659ed6": {
+      "build": "Burnout Revenge (Retail) (NTSC-U) (SLUS-21242) (PS2)",
+      "dirs": [
+        "street"
+      ],
+      "files": []
+    }
+  },
+  "file_count": 991,
+  "folder_count": 78,
+  "repaired_count": 22,
+  "source": "retier-2026-10-24.jsonl",
+  "source_sha256": "b967b21853758bf81da084b6f6d8cd244d8190aeeefa115fb0b4f6bf083c3833"
+}

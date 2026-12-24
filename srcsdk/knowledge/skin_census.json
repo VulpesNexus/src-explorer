@@ -1,0 +1,61 @@
+{
+ "schema": 1,
+ "generated": "2026-12-24",
+ "harness": "reconciliation/harnesses/skincorpus.py census",
+ "tree": "b87b2c0820b8828a",
+ "corpus_root": "{external:8f0adc09}/Reversing/Source Files",
+ "sources": {
+  "srcsdk/model/vehicleskin.py": "18d8368b2cedb5e7276edc54a3ce9a82a114ecff26d2e64a4a73090f9fd2f5e4",
+  "srcsdk/codecs/bgv.py": "ca21e60fdab2168a85eee4aaa243b634341911f9e0b5b957e4c53db8c68d4dd9",
+  "srcsdk/codecs/txd.py": "23628056ebdbed3c584532005a89aa0203890b822c921081ed662b03b7183abb",
+  "srcsdk/model/texture.py": "edbcd6157a276fbac38626bf3419e895dc7052a3c3fa2a10c67f6f577cba60db"
+ },
+ "files": 7225,
+ "by_platform": {
+  "PS2": 3127,
+  "Xbox": 1115,
+  "PSP": 2045,
+  "Xbox 360": 938
+ },
+ "with_a_writable_skin": 3127,
+ "writable_by_platform": {
+  "PS2": 3127
+ },
+ "refused_by_platform": {
+  "NO_RASTER": {
+   "Xbox": 1115,
+   "Xbox 360": 938
+  },
+  "NOT_PS2": {
+   "PSP": 2045
+  }
+ },
+ "compressed": 938,
+ "compressed_by_platform": {
+  "Xbox 360": 938
+ },
+ "depth": {
+  "8": 3127
+ },
+ "clut_entries": {
+  "256": 3127
+ },
+ "pixels_offset": {
+  "592": 3127
+ },
+ "schemes": {
+  "4": 101,
+  "6": 314,
+  "1": 789,
+  "3": 62,
+  "2": 46,
+  "5": 9,
+  "8": 1806
+ },
+ "shape": {
+  "256x256@8": 3027,
+  "512x256@8": 44,
+  "128x128@8": 49,
+  "256x128@8": 7
+ }
+}

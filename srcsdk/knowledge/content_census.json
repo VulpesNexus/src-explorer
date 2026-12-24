@@ -1,0 +1,4263 @@
+{
+ "schema": 1,
+ "generated": "2026-12-23",
+ "corpus_root": "Reversing/Source Files",
+ "files": 69132,
+ "extensions": {
+  ".0000000000081": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".0000000000087": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".04": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".06": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 4,
+    "titles": [
+     "Burnout 1",
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".07": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 3,
+    "titles": [
+     "Burnout 1",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".08": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".11": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".12": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".13": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".17": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".19": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".20": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".27": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 2,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".37": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".39": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 2,
+    "titles": [
+     "Burnout 2",
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".42": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 2,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".44": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 2,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".45": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 3,
+    "titles": [
+     "Burnout 1",
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".46": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".48": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".4x4": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 324,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 14,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".50": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 2,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".51": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".53": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 2,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".60": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".66": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".68": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".81": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".84": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 2,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".85": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".88": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".94": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".96": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".97": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 6,
+    "titles": [
+     "Burnout 2",
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".ac2": [
+   {
+    "content": "Car model (Gen 0, AI, detail 2) (read by the pcf codec)",
+    "family": "asset",
+    "probe": "pcf",
+    "files": 90,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".ac3": [
+   {
+    "content": "Car model (Gen 0, AI, detail 3) (read by the pcf codec)",
+    "family": "asset",
+    "probe": "pcf",
+    "files": 90,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Dolby Digital (AC-3) in IEC 61937 bursts",
+    "family": "audio",
+    "probe": "iec61937",
+    "files": 36,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".ac4": [
+   {
+    "content": "Car model (Gen 0, AI, detail 4) (read by the pcf codec)",
+    "family": "asset",
+    "probe": "pcf",
+    "files": 90,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".afs": [
+   {
+    "content": "CRI AFS archive (read by the afs codec)",
+    "family": "asset",
+    "probe": "afs",
+    "files": 19,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".arena": [
+   {
+    "content": "Criterion arena block (Neko)",
+    "family": "gameplay",
+    "probe": "arena",
+    "files": 876,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".ast": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".at3": [
+   {
+    "content": "RIFF container (WAV / AVI / ATRAC3)",
+    "family": "audio",
+    "probe": "riff",
+    "files": 591,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "empty file",
+    "family": "empty",
+    "probe": "structural",
+    "files": 6,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".awd": [
+   {
+    "content": "RenderWare Audio wave bank (all) (read by the rwaudiobank codec)",
+    "family": "asset",
+    "probe": "rwaudiobank",
+    "files": 3222,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".bcd": [
+   {
+    "content": "Replay camera data (B2RIDV/B2RTDV)",
+    "family": "camera",
+    "probe": "bcd",
+    "files": 1922,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".bd": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 16,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".bdl": [
+   {
+    "content": "Team17 XOM object file (MOIK) (read by the xom codec)",
+    "family": "asset",
+    "probe": "xom",
+    "files": 21,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".bg": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 84,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".bgd": [
+   {
+    "content": "Track data (read by the bgd codec)",
+    "family": "asset",
+    "probe": "bgd",
+    "files": 4621,
+    "titles": [
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".bgv": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 4052,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "UNK"
+   },
+   {
+    "content": "high-entropy payload (compressed or encrypted)",
+    "family": "opaque",
+    "probe": "structural",
+    "files": 162,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".big": [
+   {
+    "content": "EA BIGF archive",
+    "family": "container",
+    "probe": "big",
+    "files": 134,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".bin": [
+   {
+    "content": "Front-end APT pack (@y0&) (read by the aptpack codec)",
+    "family": "asset",
+    "probe": "aptpack",
+    "files": 1050,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "x360",
+     "xbox"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "String table (read by the gen3strings codec)",
+    "family": "asset",
+    "probe": "gen3strings",
+    "files": 584,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 470,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ds",
+     "gc",
+     "ps2",
+     "psp",
+     "xbox"
+    ],
+    "grade": "UNK"
+   },
+   {
+    "content": "Bitmap font (Criterion) (read by the critfont codec)",
+    "family": "asset",
+    "probe": "critfont",
+    "files": 118,
+    "titles": [
+     "Burnout 2",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "x360",
+     "xbox"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Vehicle list (read by the gen3vlist codec)",
+    "family": "asset",
+    "probe": "gen3vlist",
+    "files": 88,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Track list (read by the gen3tlist codec)",
+    "family": "asset",
+    "probe": "gen3tlist",
+    "files": 79,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Progression data (read by the gen3prgdata codec)",
+    "family": "asset",
+    "probe": "gen3prgdata",
+    "files": 77,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Stage headers (read by the gen3stagehed codec)",
+    "family": "asset",
+    "probe": "gen3stagehed",
+    "files": 76,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Value database (read by the gen3vdb codec)",
+    "family": "asset",
+    "probe": "gen3vdb",
+    "files": 44,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Encrypted PSP module (~PSP)",
+    "family": "system",
+    "probe": "psp-enc",
+    "files": 43,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 34,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Code-page table (JIS / UCS-2) (read by the codepage codec)",
+    "family": "asset",
+    "probe": "codepage",
+    "files": 32,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Loading-screen pack (read by the loadscrn codec)",
+    "family": "asset",
+    "probe": "loadscrn",
+    "files": 31,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "xbox"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Per-object name tables (read by the gen3namebank codec)",
+    "family": "asset",
+    "probe": "gen3namebank",
+    "files": 16,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Dominator event-series list (read by the domeventseries codec)",
+    "family": "asset",
+    "probe": "domeventseries",
+    "files": 13,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "ps2",
+     "psp"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "PSP update archive (PSAR; payload not decrypted) (read by the psar codec)",
+    "family": "asset",
+    "probe": "psar",
+    "files": 13,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "all-zero bytes",
+    "family": "padding",
+    "probe": "structural",
+    "files": 10,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   },
+   {
+    "content": "Bitmap font (Dominator face-name) (read by the domfont codec)",
+    "family": "asset",
+    "probe": "domfont",
+    "files": 7,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "GameCube disc header (boot.bin) (read by the gc-boot codec)",
+    "family": "asset",
+    "probe": "gc-boot",
+    "files": 6,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Input replay (pad recording) (read by the inputreplay codec)",
+    "family": "asset",
+    "probe": "inputreplay",
+    "files": 5,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Virtua Tennis text table (read by the vtwt-text codec)",
+    "family": "asset",
+    "probe": "vtwt-text",
+    "files": 5,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Nintendo DS text table (6 languages) (read by the ds-text codec)",
+    "family": "asset",
+    "probe": "ds-text",
+    "files": 4,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "MediEvil TOCS archive (read by the tocs codec)",
+    "family": "asset",
+    "probe": "tocs",
+    "files": 1,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".bnr": [
+   {
+    "content": "GameCube disc banner (read by the bnr codec)",
+    "family": "asset",
+    "probe": "bnr",
+    "files": 5,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".bsm": [
+   {
+    "content": "Engine sound model (authoring form) (read by the bsm codec)",
+    "family": "asset",
+    "probe": "bsm",
+    "files": 156,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".btv": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 3002,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "UNK"
+   },
+   {
+    "content": "high-entropy payload (compressed or encrypted)",
+    "family": "opaque",
+    "probe": "structural",
+    "files": 9,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".bum": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 255,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".bun": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS), wrapped at +256",
+    "family": "executable",
+    "probe": "elf",
+    "files": 10,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".c": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 1,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".ccz": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".cfg": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 158,
+    "titles": [
+     "Burnout 1",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "psp",
+     "xbox"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".char": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".chr": [
+   {
+    "content": "Nintendo DS glyph container (0x12345678)",
+    "family": "ds",
+    "probe": "ds-chr",
+    "files": 36,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 18,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".cnf": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 70,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".con": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".crs": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 20,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".csv": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 44,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp",
+     "xbox"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".cue": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".dat": [
+   {
+    "content": "Generation 2 static track database (read by the gen2static codec)",
+    "family": "asset",
+    "probe": "gen2static",
+    "files": 1859,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Generation 2/3 track environment (read by the gen2enviro codec)",
+    "family": "asset",
+    "probe": "gen2enviro",
+    "files": 1859,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Generation 2 streamed track database (read by the gen2streamed codec)",
+    "family": "asset",
+    "probe": "gen2streamed",
+    "files": 1819,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Generation 2/3 track props (read by the gen2props codec)",
+    "family": "asset",
+    "probe": "gen2props",
+    "files": 1067,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Input replay (pad recording) (read by the inputreplay codec)",
+    "family": "asset",
+    "probe": "inputreplay",
+    "files": 404,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "TERF container (read by the terf codec)",
+    "family": "asset",
+    "probe": "terf",
+    "files": 96,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Ghost recording (car path) (read by the b1ghost codec)",
+    "family": "asset",
+    "probe": "b1ghost",
+    "files": 48,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 44,
+    "titles": [
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "xbox"
+    ],
+    "grade": "INF"
+   },
+   {
+    "content": "PSP PBP package",
+    "family": "system",
+    "probe": "pbp",
+    "files": 13,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 5,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds",
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".db": [
+   {
+    "content": "Tagged street database (Revenge STREAMED.DB) (read by the streetdb codec)",
+    "family": "asset",
+    "probe": "streetdb",
+    "files": 2,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".dd2": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".ddp": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".dds": [
+   {
+    "content": "DirectDraw surface",
+    "family": "image",
+    "probe": "dds",
+    "files": 25,
+    "titles": [
+     "Burnout 1",
+     "Burnout 3",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp",
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".des": [
+   {
+    "content": "Track data (read by the bgd codec)",
+    "family": "asset",
+    "probe": "bgd",
+    "files": 9,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Progression data (read by the gen3prgdata codec)",
+    "family": "asset",
+    "probe": "gen3prgdata",
+    "files": 3,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Stage headers (read by the gen3stagehed codec)",
+    "family": "asset",
+    "probe": "gen3stagehed",
+    "files": 3,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".dff": [
+   {
+    "content": "RenderWare binary stream",
+    "family": "renderware",
+    "probe": "rwstream",
+    "files": 628,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Generation 2/3 track environment (read by the gen2enviro codec)",
+    "family": "asset",
+    "probe": "gen2enviro",
+    "files": 156,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".dic": [
+   {
+    "content": "Texture dictionary (read by the texdict codec)",
+    "family": "asset",
+    "probe": "texdict",
+    "files": 234,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".dir": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 1,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".dol": [
+   {
+    "content": "GameCube executable (DOL)",
+    "family": "executable",
+    "probe": "dol",
+    "files": 6,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".dsxe": [
+   {
+    "content": "Nintendo DS sound archive (SDAT)",
+    "family": "audio",
+    "probe": "sdat",
+    "files": 10,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".ed": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 9,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".eds": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 68,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".eff": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 520,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".elf": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 73,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".esm": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 266,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".fnt": [
+   {
+    "content": "Bitmap font (Burnout 1) (read by the b1font codec)",
+    "family": "asset",
+    "probe": "b1font",
+    "files": 64,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Bitmap font (Sony FPSP) (read by the fpspfont codec)",
+    "family": "asset",
+    "probe": "fpspfont",
+    "files": 1,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".fxp": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".gcb": [
+   {
+    "content": "GameCube asset bundle (read by the b1sfxbank-gc codec)",
+    "family": "asset",
+    "probe": "b1sfxbank-gc",
+    "files": 102,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".gcn": [
+   {
+    "content": "Burnout 2 front-end texture snapshot (read by the fepkg codec)",
+    "family": "asset",
+    "probe": "fepkg",
+    "files": 2,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".gin": [
+   {
+    "content": "Ginsu engine-audio synthesis",
+    "family": "audio",
+    "probe": "gnsu",
+    "files": 1260,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".grd": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".h": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 6,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".hd": [
+   {
+    "content": "Sony SPU sound-bank header (read by the sonyspu-hd codec)",
+    "family": "asset",
+    "probe": "sonyspu-hd",
+    "files": 16,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".hdt": [
+   {
+    "content": "Criterion BNKl bank",
+    "family": "audio",
+    "probe": "bnk",
+    "files": 1101,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".helpsri": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 4,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".hit": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 64,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".hsm": [
+   {
+    "content": "Vehicle parameter records (HSM) (read by the hsmlsm codec)",
+    "family": "asset",
+    "probe": "hsmlsm",
+    "files": 79,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".hwb": [
+   {
+    "content": "XACT wave bank (XWB, big-endian)",
+    "family": "audio",
+    "probe": "xwb-be",
+    "files": 630,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".hwd": [
+   {
+    "content": "RenderWare Audio wave dictionary (high detail) (read by the rwaudiobank codec)",
+    "family": "asset",
+    "probe": "rwaudiobank",
+    "files": 2147,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 885,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".hwm": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 216,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".icn": [
+   {
+    "content": "PNG image",
+    "family": "image",
+    "probe": "png",
+    "files": 31,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Save icon (read by the icn codec)",
+    "family": "asset",
+    "probe": "icn",
+    "files": 8,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".ico": [
+   {
+    "content": "PS2 save icon (read by the icn codec)",
+    "family": "asset",
+    "probe": "icn",
+    "files": 162,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".idx": [
+   {
+    "content": "String index (PSP) (read by the strindex codec)",
+    "family": "asset",
+    "probe": "strindex",
+    "files": 12,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".img": [
+   {
+    "content": "PS2 IOP replacement image (ROMDIR) (read by the ioprp codec)",
+    "family": "asset",
+    "probe": "ioprp",
+    "files": 142,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 6,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".ini": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 22,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".iop": [
+   {
+    "content": "IOP asset manifest (read by the b1sfxbank-ps2 codec)",
+    "family": "asset",
+    "probe": "b1sfxbank-ps2",
+    "files": 272,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".irx": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 1469,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".iso": [
+   {
+    "content": "empty file",
+    "family": "empty",
+    "probe": "structural",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".ivs": [
+   {
+    "content": "Audio stream (PS2, streamed) (read by the ivs codec)",
+    "family": "asset",
+    "probe": "ivs",
+    "files": 1801,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".jbf": [
+   {
+    "content": "Paint Shop Pro browser cache (read by the jbf codec)",
+    "family": "asset",
+    "probe": "jbf",
+    "files": 3,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".jpg": [
+   {
+    "content": "JPEG image (read by the jpeg codec)",
+    "family": "asset",
+    "probe": "jpeg",
+    "files": 2,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".json": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 237,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ds",
+     "gc",
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "UNK"
+   },
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 48,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ds",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".kfs": [
+   {
+    "content": "Slot table (.kfs) (read by the kfs codec)",
+    "family": "asset",
+    "probe": "kfs",
+    "files": 66,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".ldt": [
+   {
+    "content": "Criterion BNKl bank",
+    "family": "audio",
+    "probe": "bnk",
+    "files": 885,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".lnk": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".loc": [
+   {
+    "content": "Criterion LOCH block",
+    "family": "gameplay",
+    "probe": "loch",
+    "files": 118,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".lsm": [
+   {
+    "content": "Vehicle parameter records (LSM) (read by the hsmlsm codec)",
+    "family": "asset",
+    "probe": "hsmlsm",
+    "files": 79,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".lst": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 26,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".lwd": [
+   {
+    "content": "RenderWare Audio wave dictionary (low detail) (read by the rwaudiobank codec)",
+    "family": "asset",
+    "probe": "rwaudiobank",
+    "files": 2147,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 885,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".m2v": [
+   {
+    "content": "MPEG-2 video elementary stream",
+    "family": "video",
+    "probe": "mpeg2-es",
+    "files": 2329,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "PlayStation 2 / PSP (MIPS) relocatable object (ELF32 MIPS), wrapped at +2048",
+    "family": "executable",
+    "probe": "elf",
+    "files": 57,
+    "titles": [
+     "Burnout 3",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "xbox"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "high-entropy payload (compressed or encrypted)",
+    "family": "opaque",
+    "probe": "structural",
+    "files": 21,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "INF"
+   },
+   {
+    "content": "Slot table (.kfs) (read by the kfs codec)",
+    "family": "asset",
+    "probe": "kfs",
+    "files": 4,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".map": [
+   {
+    "content": "Nintendo DS glyph container (0x12345678)",
+    "family": "ds",
+    "probe": "ds-chr",
+    "files": 30,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 4,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "INF"
+   },
+   {
+    "content": "Ghost recording (car path) (read by the b1ghost codec)",
+    "family": "asset",
+    "probe": "b1ghost",
+    "files": 3,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".md": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 7,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "psp",
+     "x360"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".mfn": [
+   {
+    "content": "Criterion FntM font",
+    "family": "ui",
+    "probe": "fntm",
+    "files": 54,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 6,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".msc": [
+   {
+    "content": "Mercury sample bank (read by the mercurymsc codec)",
+    "family": "asset",
+    "probe": "mercurymsc",
+    "files": 6,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".mus": [
+   {
+    "content": "RIFF container (WAV / AVI / ATRAC3)",
+    "family": "audio",
+    "probe": "riff",
+    "files": 441,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".mut": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 24,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".mvi": [
+   {
+    "content": "DS video (4X Technologies 4XM) (read by the mvi codec)",
+    "family": "asset",
+    "probe": "mvi",
+    "files": 12,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".nbg": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 48,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".nds": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 18,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".new": [
+   {
+    "content": "Xbox video (XMV) (read by the xmv codec)",
+    "family": "asset",
+    "probe": "xmv",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".ngp": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 24,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".nob": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 24,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".obj": [
+   {
+    "content": "Compiled effect (Xbox 360, D3DX9) (read by the x360fx codec)",
+    "family": "asset",
+    "probe": "x360fx",
+    "files": 28,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".old": [
+   {
+    "content": "PNG image",
+    "family": "image",
+    "probe": "png",
+    "files": 3,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 2,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Xbox video (XMV) (read by the xmv codec)",
+    "family": "asset",
+    "probe": "xmv",
+    "files": 2,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "RenderWare binary stream",
+    "family": "renderware",
+    "probe": "rwstream",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".p1w": [
+   {
+    "content": "Track world, 2 players, first file (Burnout 1) (read by the psw codec)",
+    "family": "asset",
+    "probe": "psw",
+    "files": 126,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".p2w": [
+   {
+    "content": "Track world (streamed, 2 player) (read by the psw codec)",
+    "family": "asset",
+    "probe": "psw",
+    "files": 345,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 177,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".pag": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 4,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".paq": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".paw": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 8,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".pc1": [
+   {
+    "content": "Car model (Gen 0, play, detail 1) (read by the pcf codec)",
+    "family": "asset",
+    "probe": "pcf",
+    "files": 90,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".pc2": [
+   {
+    "content": "Car model (Gen 0, play, detail 2) (read by the pcf codec)",
+    "family": "asset",
+    "probe": "pcf",
+    "files": 90,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".pcf": [
+   {
+    "content": "Car model (Gen 0, front end) (read by the pcf codec)",
+    "family": "asset",
+    "probe": "pcf",
+    "files": 90,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 8,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".pdb": [
+   {
+    "content": "PDB / RenderWare Studio MSF 7.00",
+    "family": "debug",
+    "probe": "msf7",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".pe": [
+   {
+    "content": "Windows/Xbox PE image",
+    "family": "executable",
+    "probe": "pe",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".pf": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 21,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".pfr": [
+   {
+    "content": "Bitstream Portable Font Resource (read by the pfr codec)",
+    "family": "asset",
+    "probe": "pfr",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".pgs": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 58,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".pls": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 1,
+    "titles": [
+     "Burnout 3"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".plt": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".pmf": [
+   {
+    "content": "PSP media format (PSMF)",
+    "family": "video",
+    "probe": "psmf",
+    "files": 732,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".png": [
+   {
+    "content": "PNG image",
+    "family": "image",
+    "probe": "png",
+    "files": 217,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".prx": [
+   {
+    "content": "PlayStation 2 / PSP (MIPS) executable (ELF32 MIPS)",
+    "family": "executable",
+    "probe": "elf",
+    "files": 207,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Encrypted PSP module (~PSP)",
+    "family": "system",
+    "probe": "psp-enc",
+    "files": 160,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "Encrypted Sony module (~SCE)",
+    "family": "system",
+    "probe": "sce-enc",
+    "files": 96,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".ps2": [
+   {
+    "content": "Burnout 2 front-end texture snapshot (read by the fepkg codec)",
+    "family": "asset",
+    "probe": "fepkg",
+    "files": 13,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "Texture dictionary (read by the texdict codec)",
+    "family": "asset",
+    "probe": "texdict",
+    "files": 1,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".pss": [
+   {
+    "content": "Track world (static) (read by the pss codec)",
+    "family": "asset",
+    "probe": "pss",
+    "files": 591,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "MPEG program stream (Sony PSS / DVD)",
+    "family": "video",
+    "probe": "mpeg-ps",
+    "files": 72,
+    "titles": [
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".psw": [
+   {
+    "content": "Track world (streamed, 1 player) (read by the psw codec)",
+    "family": "asset",
+    "probe": "psw",
+    "files": 414,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 177,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".qkl": [
+   {
+    "content": "NFL Street 2 pack file (QL01) -- foreign, EA Tiburon",
+    "family": "container",
+    "probe": "qkl",
+    "files": 4,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".raw": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 1468,
+    "titles": [
+     "Burnout 1",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".rcf": [
+   {
+    "content": "Car model (front end) (read by the rcx codec)",
+    "family": "asset",
+    "probe": "rcx",
+    "files": 342,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".rcx": [
+   {
+    "content": "Car model (read by the rcx codec)",
+    "family": "asset",
+    "probe": "rcx",
+    "files": 342,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".ref": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".rgb": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 45,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".rgd": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 48,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".rle": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 28,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".rws": [
+   {
+    "content": "RenderWare binary stream",
+    "family": "renderware",
+    "probe": "rwstream",
+    "files": 4223,
+    "titles": [
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 759,
+    "titles": [
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".sbk": [
+   {
+    "content": "Team17 XOM object file (MOIK) (read by the xom codec)",
+    "family": "asset",
+    "probe": "xom",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".sbr": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".sdt": [
+   {
+    "content": "Criterion BNKl bank",
+    "family": "audio",
+    "probe": "bnk",
+    "files": 628,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".sfo": [
+   {
+    "content": "PlayStation system description (SFO)",
+    "family": "system",
+    "probe": "sfo",
+    "files": 49,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "all-zero bytes",
+    "family": "padding",
+    "probe": "structural",
+    "files": 2,
+    "titles": [
+     "Burnout Dominator",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".sgd": [
+   {
+    "content": "Track data (SGDVER generation) (read by the sgd codec)",
+    "family": "asset",
+    "probe": "sgd",
+    "files": 1909,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".si2": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 54,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".sid": [
+   {
+    "content": "Generation 0 symbol table (Object)",
+    "family": "gameplay",
+    "probe": "sid",
+    "files": 636,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".sr2": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 18,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".sri": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 64,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".srl": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 2,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".ste": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 8,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".sth": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 64,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".swd": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 400,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".swm": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 228,
+    "titles": [
+     "Burnout Dominator"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".sys": [
+   {
+    "content": "PS2 save-directory descriptor (PS2D)",
+    "family": "system",
+    "probe": "ps2d",
+    "files": 75,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".tag": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 166,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".tif": [
+   {
+    "content": "TIFF image (read by the tiff codec)",
+    "family": "asset",
+    "probe": "tiff",
+    "files": 11,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".tpl": [
+   {
+    "content": "Texture palette (GC) (read by the tpl codec)",
+    "family": "asset",
+    "probe": "tpl",
+    "files": 13,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".tra": [
+   {
+    "content": "Traffic vehicle model library (read by the tra codec)",
+    "family": "asset",
+    "probe": "tra",
+    "files": 28,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".ttf": [
+   {
+    "content": "TrueType font (read by the ttf codec)",
+    "family": "asset",
+    "probe": "ttf",
+    "files": 14,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".ttx": [
+   {
+    "content": "Nintendo DS asset container (0x87654321)",
+    "family": "ds",
+    "probe": "ds-container",
+    "files": 144,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ds"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".txd": [
+   {
+    "content": "Texture dictionary (B3+) (read by the txd codec)",
+    "family": "asset",
+    "probe": "txd",
+    "files": 155,
+    "titles": [
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "x360",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".txt": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 108,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Dominator",
+     "Burnout Legends",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "gc",
+     "ps2",
+     "psp",
+     "xbox"
+    ],
+    "grade": "INF"
+   },
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 3,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2",
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".ulw": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 96,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "gc"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".vag": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 294,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "UNK"
+   },
+   {
+    "content": "ADPCM sample (PS2) (read by the vag codec)",
+    "family": "asset",
+    "probe": "vag",
+    "files": 1,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".wad": [
+   {
+    "content": "Ghost recording (car path) (read by the b1ghost codec)",
+    "family": "asset",
+    "probe": "b1ghost",
+    "files": 3,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".wav": [
+   {
+    "content": "RIFF container (WAV / AVI / ATRAC3)",
+    "family": "audio",
+    "probe": "riff",
+    "files": 64,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".wma": [
+   {
+    "content": "ASF / WMV / WMA stream",
+    "family": "video",
+    "probe": "asf",
+    "files": 347,
+    "titles": [
+     "Burnout 2",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360",
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".xbe": [
+   {
+    "content": "Xbox executable (XBE)",
+    "family": "executable",
+    "probe": "xbe",
+    "files": 48,
+    "titles": [
+     "Burnout 1",
+     "Burnout 2",
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".xbw": [
+   {
+    "content": "not identified",
+    "family": "",
+    "probe": "",
+    "files": 64,
+    "titles": [
+     "Burnout 1"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "UNK"
+   }
+  ],
+  ".xbx": [
+   {
+    "content": "Xbox save image (XPR0 packed resource) (read by the xpr codec)",
+    "family": "asset",
+    "probe": "xpr",
+    "files": 10,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360",
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".xex": [
+   {
+    "content": "Xbox 360 executable (XEX2)",
+    "family": "executable",
+    "probe": "xex",
+    "files": 7,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".xma": [
+   {
+    "content": "plain text",
+    "family": "text",
+    "probe": "structural",
+    "files": 8,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "ps2"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".xml": [
+   {
+    "content": "Value database (read by the gen3vdb codec)",
+    "family": "asset",
+    "probe": "gen3vdb",
+    "files": 32,
+    "titles": [
+     "Burnout 3",
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "ps2",
+     "psp",
+     "xbox"
+    ],
+    "grade": "SUP"
+   }
+  ],
+  ".xmv": [
+   {
+    "content": "Xbox video (XMV) (read by the xmv codec)",
+    "family": "asset",
+    "probe": "xmv",
+    "files": 746,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "ASF / WMV / WMA stream",
+    "family": "video",
+    "probe": "asf",
+    "files": 615,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "empty file",
+    "family": "empty",
+    "probe": "structural",
+    "files": 3,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "INF"
+   }
+  ],
+  ".xom": [
+   {
+    "content": "Team17 XOM object file (MOIK) (read by the xom codec)",
+    "family": "asset",
+    "probe": "xom",
+    "files": 16,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".xsb": [
+   {
+    "content": "Sound bank (Xbox) (read by the xactsb codec)",
+    "family": "asset",
+    "probe": "xactsb",
+    "files": 5,
+    "titles": [
+     "Burnout 2"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".xwb": [
+   {
+    "content": "XACT wave bank (XWB, big-endian)",
+    "family": "audio",
+    "probe": "xwb-be",
+    "files": 350,
+    "titles": [
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "x360"
+    ],
+    "grade": "OBS"
+   },
+   {
+    "content": "XACT wave bank (XWB)",
+    "family": "audio",
+    "probe": "xwb",
+    "files": 203,
+    "titles": [
+     "Burnout 3",
+     "Burnout Revenge"
+    ],
+    "platforms": [
+     "xbox"
+    ],
+    "grade": "OBS"
+   }
+  ],
+  ".zig": [
+   {
+    "content": "high-entropy payload (compressed or encrypted)",
+    "family": "opaque",
+    "probe": "structural",
+    "files": 13,
+    "titles": [
+     "Burnout Legends"
+    ],
+    "platforms": [
+     "psp"
+    ],
+    "grade": "INF"
+   }
+  ]
+ }
+}

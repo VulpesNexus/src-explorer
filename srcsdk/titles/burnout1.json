@@ -1,0 +1,138 @@
+{
+ "title": {
+  "id": "burnout1",
+  "namespace": "b1",
+  "name": "Burnout",
+  "engine": "criterion-ps2"
+ },
+ "corpus": {
+  "images": "Reversing/Source Files"
+ },
+ "builds": [
+  {
+   "id": "ps2-sep2001",
+   "platform": "ps2",
+   "region": "pal",
+   "role": "reference",
+   "label": "September 12 2001 PAL Prototype",
+   "image": "Reversing/Source Files/Burnout 1 (Prototype) (PAL) (2001-09-12) (PS2)/SLES_504.45",
+   "sha256": "61f5e590382d85e6b48edc609877043eaed324954a5e221c8bcaeb356b7be3d5"
+  },
+  {
+   "id": "ps2-jan2002",
+   "platform": "ps2",
+   "region": "ntsc-j",
+   "label": "January 3 2002 NTSC-J Prototype",
+   "image": "Reversing/Source Files/Burnout 1 (Prototype) (NTSC-J) (2002-01-03) (PS2)/SLPM_650.88",
+   "sha256": "0a0cfc2f5a3765bc59f3dc9d222e233d4cec1781dcbbd4dfbc3bf3d9b916413b"
+  },
+  {
+   "id": "gc-mar2002",
+   "platform": "gc",
+   "region": "ntsc-u",
+   "label": "March 6 2002 GameCube Prototype",
+   "image": "Reversing/Source Files/Burnout 1 (Prototype) (NTSC-U) (2002-03-06) (GameCube)/main.dol",
+   "sha256": "e603ed0448b67b5898ed6a12d6c3fa4719eba4ebea44cfccfc9d081186f5f604"
+  },
+  {
+   "id": "ps2-demo-ntscu",
+   "platform": "ps2",
+   "region": "ntsc-u",
+   "label": "October 5 2001 NTSC-U Demo",
+   "image": "Reversing/Source Files/Burnout 1 (Demo) (NTSC-U) (2001-10-05) (PS2)/SLUS_280.06",
+   "sha256": "05c2bcfc0f7b24ca453a5218bc2a0577ce77c1d9af9ec19b8b4383c994fae92d"
+  },
+  {
+   "id": "ps2-demo-pal",
+   "platform": "ps2",
+   "region": "pal",
+   "label": "December 17 2001 PAL Demo",
+   "image": "Reversing/Source Files/Burnout 1 (Demo) (PAL) (2001-12-17) (PS2)/BURNOUT.ELF",
+   "sha256": "b2b24d81f82bec2d831ee705987c77b69dda393c57a6b6b2ea22154e4ef3fc81"
+  },
+  {
+   "id": "ps2-demo-sled50617",
+   "platform": "ps2",
+   "region": "pal",
+   "label": "SLED-50617 PAL Demo",
+   "image": "Reversing/Source Files/Burnout 1 (Demo) (PAL) (SLED-50617) (PS2)/SLED_506.17",
+   "sha256": "f2866c656c65212031a10af4dd9780aa95a6fb147df931c6035d11c73f898f64"
+  },
+  {
+   "id": "xbox-mar07-2002",
+   "platform": "xbox",
+   "region": "rf",
+   "label": "March 7 2002 Xbox Prototype",
+   "image": "Reversing/Source Files/Burnout 1 (Prototype) (RF) (2002-03-07) (Xbox)/default.xbe",
+   "sha256": "6ca5df98de6d839e543fe144576c7a4f6145757795079f41277959f1803ba3b3"
+  },
+  {
+   "id": "xbox-mar21-2002",
+   "platform": "xbox",
+   "region": "ntsc-u",
+   "label": "March 21 2002 Xbox Prototype",
+   "image": "Reversing/Source Files/Burnout 1 (Prototype) (NTSC-U) (2002-03-21) (Xbox)/default.xbe",
+   "sha256": "cb0adb92751522cfd01795e00d1facedb3da35104834a23dbbc86b479ba517cf"
+  },
+  {
+   "id": "ps2-retail-ntscu",
+   "platform": "ps2",
+   "region": "ntsc-u",
+   "label": "NTSC-U Retail (SLUS-20307)",
+   "image": "Reversing/Source Files/Burnout 1 (Retail) (NTSC-U) (SLUS-20307) (PS2)/SLUS_203.07",
+   "sha256": "a560aa671138636ab2edc832b28e7fa266e336f3cffe4bcdd8dce67a9c5e9da7"
+  },
+  {
+   "id": "ps2-retail-pal",
+   "platform": "ps2",
+   "region": "pal",
+   "label": "PAL Retail (SLES-50445)",
+   "image": "Reversing/Source Files/Burnout 1 (Retail) (PAL) (SLES-50445) (PS2)/SLES_504.45",
+   "sha256": "01213bc98818a6f2aaf855462f16a345fb73472e0a20e5171aa7068a5311b2f6"
+  },
+  {
+   "id": "xbox-retail-ntscu",
+   "platform": "xbox",
+   "region": "ntsc-u",
+   "label": "NTSC-U Retail (AC-006)",
+   "image": "Reversing/Source Files/Burnout 1 (Retail) (NTSC-U) (AC-006) (Xbox)/DEFAULT.XBE",
+   "sha256": "42bd7d38feb39c17783197c4433435bfc06d8f5872d6f4b45048d9daac82013b"
+  },
+  {
+   "id": "xbox-retail-pal",
+   "platform": "xbox",
+   "region": "pal",
+   "label": "PAL Retail (AC-006)",
+   "image": "Reversing/Source Files/Burnout 1 (Retail) (PAL) (AC-006) (Xbox)/DEFAULT.XBE",
+   "sha256": "ce2963a34e6ee9ddd6acd82fed8d4b740000af746a6ddab03297f44786e573c1"
+  },
+  {
+   "id": "gc-retail-ntscu",
+   "platform": "gc",
+   "region": "ntsc-u",
+   "label": "NTSC-U Retail (GBOE)",
+   "image": "Reversing/Source Files/Burnout 1 (Retail) (NTSC-U) (GBOE) (GameCube)/MAIN.DOL",
+   "sha256": "b2457718069c6644c00331bf4a8bfbab66102816a4dad414583fa8e1706555d7"
+  },
+  {
+   "id": "gc-retail-pal",
+   "platform": "gc",
+   "region": "pal",
+   "label": "PAL Retail (GBOP)",
+   "image": "Reversing/Source Files/Burnout 1 (Retail) (PAL) (GBOP) (GameCube)/MAIN.DOL",
+   "sha256": "081aff783fc79afa7c41a1d826fdca61bb40b1d262686ca3e2049919ff6dedab"
+  }
+ ],
+ "databases": {
+  "types": "Software/dwarf1/b1_dwarf.sqlite"
+ },
+ "subsystems": [],
+ "parameter_system": {
+  "symbol_markers": [
+   "gValueTable",
+   "UValue",
+   "RegisterValues__",
+   "RegisterDBValues__"
+  ]
+ }
+}

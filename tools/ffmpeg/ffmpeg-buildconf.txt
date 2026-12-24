@@ -1,0 +1,28 @@
+
+  configuration:
+    --disable-everything
+    --disable-gpl
+    --disable-nonfree
+    --disable-version3
+    --disable-autodetect
+    --enable-w32threads
+    --disable-programs
+    --enable-ffmpeg
+    --disable-doc
+    --disable-network
+    --disable-avdevice
+    --disable-debug
+    --enable-static
+    --disable-shared
+    --extra-ldflags='-static -Wl,--no-insert-timestamp'
+    --extra-version=srcsdk-lgpl
+    --enable-protocol='pipe,file'
+    --enable-decoder='wmav1,wmav2,wmapro,wmalossless,atrac3,atrac3al,atrac3p,atrac3pal,xma1,xma2,ac3,pcm_s16le,wmv3,vc1,mpeg2video'
+    --enable-encoder='pcm_s16le,pam'
+    --enable-demuxer='asf,asf_o,wav,ac3,spdif,mpegvideo'
+    --enable-muxer='wav,image2pipe,ac3,mp4,matroska,null'
+    --enable-parser='ac3,vc1,xma,mpegvideo'
+    --enable-bsf=null
+    --enable-filter='thumbnail,scale,format,null,trim,aresample,aformat,anull,atrim'
+
+Exiting with exit code 0

@@ -1,0 +1,238 @@
+{
+ "title": {
+  "id": "burnout2",
+  "namespace": "b2",
+  "name": "Burnout 2: Point of Impact",
+  "engine": "criterion-ps2"
+ },
+ "corpus": {
+  "images": "Reversing/Source Files",
+  "extra_roots": [
+   "{archive}/_Xbox/Demos/Burnout 2 March 2003 Debug"
+  ]
+ },
+ "boot": "cdrom0:\\SLUS_204.97",
+ "builds": [
+  {
+   "id": "ps2-jul27-2002",
+   "platform": "ps2",
+   "region": "ntsc-u",
+   "label": "Prototype July 27 2002",
+   "image": "Reversing/Source Files/Burnout 2 (Prototype) (NTSC-U) (2002-07-27) (PS2)/SLUS_204.97",
+   "sha256": "e4bfa5d1185881a599600d5ca445c9a72148f97fab8c2dc7e24c749db1b3d430"
+  },
+  {
+   "id": "ps2-jul29-2002",
+   "platform": "ps2",
+   "region": "ntsc-u",
+   "label": "Prototype July 29 2002",
+   "image": "Reversing/Source Files/Burnout 2 (Prototype) (NTSC-U) (2002-07-29) (PS2)/SLUS_204.97",
+   "sha256": "51fcce7758f482e3903ff4d67b32cfad0268caf6e4fbde60f5a3bdde2a12d973"
+  },
+  {
+   "id": "ps2-aug5-2002",
+   "platform": "ps2",
+   "region": "ntsc-u",
+   "role": "reference",
+   "label": "Prototype August 5 2002",
+   "image": "Reversing/Source Files/Burnout 2 (Prototype) (NTSC-U) (2002-08-05) (PS2)/SLUS_204.97",
+   "sha256": "f434fc6351634bbe36bea330cd83c6e049f4985568f472b028800d4b57d8586a"
+  },
+  {
+   "id": "ps2-demo",
+   "platform": "ps2",
+   "region": "pal",
+   "label": "Public Demo",
+   "image": "Reversing/Source Files/Burnout 2 (Demo) (PAL) (SLED-51211) (PS2)/SLED_512.11",
+   "sha256": "7d328798a0c7a0e24a0c37f56f3b33d7d366f8f521aafbc6efa334281a6565b4"
+  },
+  {
+   "id": "ps2-aug31-2002",
+   "platform": "ps2",
+   "region": "ntsc-u",
+   "label": "Prototype August 31 2002 NTSC-U",
+   "image": "Reversing/Source Files/Burnout 2 (Prototype) (NTSC-U) (2002-08-31) (PS2)/SLUS_204.97",
+   "sha256": "9ab907e1bc1d8705e0f352c4896412ada1e8501a2d1e44f1019c671c98fcb7fa"
+  },
+  {
+   "id": "ps2-aug31-2002-pal",
+   "platform": "ps2",
+   "region": "pal",
+   "label": "Prototype August 31 2002 PAL",
+   "image": "Reversing/Source Files/Burnout 2 (Prototype) (PAL) (2002-08-31) (PS2)/SLES_510.44",
+   "sha256": "3286b35d11f7dd4efb561e45c0ab21c1290d2000150e104859421e334766c482"
+  },
+  {
+   "id": "ps2-retail-ntscu",
+   "platform": "ps2",
+   "region": "ntsc-u",
+   "role": "shipping",
+   "label": "Retail NTSC-U",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (NTSC-U) (SLUS-20497) (PS2)/SLUS_204.97",
+   "sha256": "bed1d795f3a6330795b5f23b5ea9aad1ad757bd4c6e8715069632e9ff061662a"
+  },
+  {
+   "id": "ps2-retail-pal",
+   "platform": "ps2",
+   "region": "pal",
+   "label": "Retail PAL",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (PAL) (SLES-51044) (PS2)/SLES_510.44",
+   "sha256": "bb95741eaf44aac202909041003833af984e3c3464299af8f53e109b92cfe831"
+  },
+  {
+   "id": "ps2-retail-ntscj",
+   "platform": "ps2",
+   "region": "ntsc-j",
+   "label": "Retail NTSC-J",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (NTSC-J) (SLPS-25351) (PS2)/SLPS_253.51",
+   "sha256": "a87d8704819b0a26a9850e1f400d669e6d73dbbd7f70584be82f55e3d32592fa"
+  },
+  {
+   "id": "ps2-retail-kor",
+   "platform": "ps2",
+   "region": "kor",
+   "label": "Retail KOR",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (Korea) (SLKA-25039) (PS2)/SLKA_250.39",
+   "sha256": "835fcf184016ea54354cc9c215b563effe2088323361e0b60be328db3ffd7a65"
+  },
+  {
+   "id": "ps2-retail-pal-reissue",
+   "platform": "ps2",
+   "region": "pal",
+   "label": "Retail PAL Reissue",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (PAL) (SLES-52968) (PS2)/SLES_529.68",
+   "sha256": "7690bfb8b8791e2c5e712a2fda970f57d23d2e645b4128040dc98d899e1eeff3"
+  },
+  {
+   "id": "xbox-retail-ntscu",
+   "platform": "xbox",
+   "region": "ntsc-u",
+   "label": "Xbox Retail NTSC-U",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (NTSC-U) (AC-025) (Xbox)/default.xbe",
+   "sha256": "b5207c40c11d7c5b5e129ef555f7632fa3584a4240bd0421c2b1b9ad9bfed7bf"
+  },
+  {
+   "id": "gc-retail-ntscu",
+   "platform": "gc",
+   "region": "ntsc-u",
+   "label": "GameCube Retail NTSC-U",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (NTSC-U) (GB4E) (GameCube)/main.dol",
+   "sha256": "86754556619de76b6fbefd47bc7259ba7c2604f7af13371cd236245c0b4946ea"
+  },
+  {
+   "id": "xbox-debug-mar28-2003",
+   "label": "Xbox Debug March 28 2003 (b2_dxbox)",
+   "platform": "xbox",
+   "region": "ntsc-u",
+   "role": "debug",
+   "image": "Reversing/Source Files/Burnout 2 (Prototype) (RF) (2003-03-28) (Xbox)/b2_dxbox.xbe",
+   "note": "The most information-rich Xbox image in the corpus and the reason this build had to be declared: 1,802 assert strings against b2_rdxbox's 1, 176 Burnout 2 port source paths, and 166 Xbox SDK headers rooted at d:\\xbox-feb03 -- which dates the XDK. Built 2003-03-28 17:20:19 UTC. 17 sections, .text 3,055,184 B.",
+   "sha256": "7bea96e1c15036c74b7156d7c8c9f9711e3fc4bc8d299ea6ece27db166dbb1b0"
+  },
+  {
+   "id": "xbox-releasedebug-mar28-2003",
+   "label": "Xbox Release-Debug March 28 2003 (b2_rdxbox)",
+   "platform": "xbox",
+   "region": "ntsc-u",
+   "role": "prototype",
+   "image": "Reversing/Source Files/Burnout 2 (Prototype) (RF) (2003-03-28) (Xbox)/b2_rdxbox.xbe",
+   "note": "Built ten minutes before b2_dxbox -- 2003-03-28 17:10:50 -- from the same tree with asserts compiled out: 1 assert string, 171 source paths, .text 2,215,424 B. The pair is a natural A/B: same code, one with diagnostics and one without.",
+   "sha256": "38db0666be5ccc57473a636f8e3edeaa3752c55d95fc722dec8808d24b3847da"
+  },
+  {
+   "id": "xbox-jan15-2003",
+   "label": "Xbox Prototype January 15 2003 (b2_xbox / default)",
+   "platform": "xbox",
+   "region": "ntsc-u",
+   "role": "prototype",
+   "image": "Reversing/Source Files/Burnout 2 (Prototype) (RF) (2003-03-28) (Xbox)/b2_xbox.xbe",
+   "note": "Ten weeks earlier: 2003-01-15 16:57:31, and structurally a different game. **8 sections against March's 17** -- no XACTENG, DSOUND, WMADEC, DOLBY, XONLINE, XNET, XON_RD. Audio middleware and Xbox Live were linked in between January and March 2003. Source paths are rooted at O:\\Burnout 2 Port Code where March uses \\projects\\, so the build machine's drive mapping changed too. `default.xbe` in the same folder is byte-identical.",
+   "sha256": "fa44d20a31420d98551ce0334d3ce712e6effe5157adb549b5791efa036d9f63"
+  },
+  {
+   "id": "xbox-retail-pal",
+   "label": "Xbox Retail PAL",
+   "platform": "xbox",
+   "region": "pal",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (PAL) (AC-025) (Xbox)/default.xbe",
+   "sha256": "d1b7788240100395645b5a064c5836c3ba602fd9537e9356025745943cdc230d"
+  },
+  {
+   "id": "gc-retail-pal",
+   "label": "GameCube Retail PAL",
+   "platform": "gc",
+   "region": "pal",
+   "image": "Reversing/Source Files/Burnout 2 (Retail) (PAL) (GB4P) (GameCube)/main.dol",
+   "sha256": "49da9709362ad8e74197e264bcf80405007ac22f7a613e21e60442e69a581591"
+  }
+ ],
+ "databases": {
+  "types": "Software/dwarf1/b2_dwarf.sqlite",
+  "knowledge-graph": "Software/graph/b2_graph.sqlite",
+  "types-iop": "Software/dwarf1/iop/gtfs_dwarf.sqlite",
+  "types-superset": "Software/dwarf1/merge/superset.sqlite",
+  "crossbuild-map": {
+   "ps2-retail-ntscu": "Software/retail/retail_ntscu_map.sqlite",
+   "ps2-retail-pal": "Software/retail/retail_pal_map.sqlite",
+   "ps2-retail-kor": "Software/retail/retail_kor_map.sqlite",
+   "ps2-aug31-2002": "Software/retail/aug31_map.sqlite",
+   "ps2-demo": "Software/retail/demo_map.sqlite"
+  },
+  "globals": {
+   "ps2-retail-ntscu": "Software/retail/globals_retail_ntscu.sqlite",
+   "ps2-retail-pal": "Software/retail/globals_retail_pal.sqlite",
+   "ps2-retail-kor": "Software/retail/globals_retail_kor.sqlite",
+   "ps2-aug31-2002": "Software/retail/globals_aug31.sqlite",
+   "ps2-demo": "Software/retail/globals_demo.sqlite"
+  },
+  "parameters": {
+   "ps2-retail-ntscu": "Software/retail/valuedb_retail.sqlite",
+   "ps2-aug5-2002": "Software/retail/valuedb_aug5.sqlite"
+  }
+ },
+ "subsystems": [
+  {
+   "id": "game-mode",
+   "root": [
+    "gGame",
+    "CGame"
+   ],
+   "field": "mpCurrentGameMode",
+   "protocol": "CGameMode",
+   "meaning": "the mode the frame loop is driving"
+  },
+  {
+   "id": "game-mode-last",
+   "root": [
+    "gGame",
+    "CGame"
+   ],
+   "field": "mpLastGameMode",
+   "protocol": "CGameMode",
+   "meaning": "the mode that was suspended"
+  },
+  {
+   "id": "game-mode-pushed",
+   "root": [
+    "gGame",
+    "CGame"
+   ],
+   "field": "mpPushGameMode",
+   "protocol": "CGameMode",
+   "meaning": "the mode queued to run next"
+  }
+ ],
+ "parameter_system": {
+  "symbol_markers": [
+   "gValueTable",
+   "UValue",
+   "RegisterValues__",
+   "RegisterDBValues__"
+  ],
+  "oracle": "Reversing/Source Files/[Xbox] Debug March 2003"
+ },
+ "build_notes": {
+  "release_test_xbes": "b2_release_test1/2/3.xbe are NOT distinct builds and are deliberately not declared. All three have **byte-identical code sections** to b2_rdxbox.xbe -- verified per section, not by file hash -- and differ only inside the XBE certificate: test1 carries fresh signature keys, test2 carries Burnout 3's title id 0x4541005B and the name 'Burnout 3 Takedown NTSC', and test3 carries both. They are re-signing experiments. **Never index an XBE by its certificate**: two of these declare themselves Burnout 3 and are Burnout 2 to the byte. The XBE analogue of `identify-the-running-build`.",
+  "mar28_2003_tree": "The extracted files and the disc image of the March 28, 2003 prototype, kept beside the corpus and declared as `corpus.extra_roots`, so that a survey audits them too."
+ }
+}

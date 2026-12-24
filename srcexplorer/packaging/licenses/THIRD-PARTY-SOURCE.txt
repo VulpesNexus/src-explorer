@@ -1,0 +1,120 @@
+Where the source of the third-party libraries is
+================================================
+
+This package holds libraries under the GNU Lesser General Public License: Qt
+and Qt for Python (version 3), and two builds of FFmpeg (version 2.1 or later).
+You may replace any of them with your own build. Their complete source is
+published beside this download, in the same release, as the archives below. Each
+is the file its own project publishes at the address given, unchanged; two have
+clearer names here. Paths are relative to the folder that holds SRC Explorer.exe.
+
+SHA-256 and size in bytes             File, and where it was published
+--------------------------------------------------------------------------------
+
+Qt 6.11.2: every Qt6*.dll and Qt plugin in _internal\PySide6
+
+  5b2e00eccaf5a4d8c14134ffa0ea8dfd0a35ae1ffc7f8d87fa4305a1ed23cf22     50582668
+    qtbase-everywhere-src-6.11.2.tar.xz
+    https://download.qt.io/official_releases/qt/6.11/6.11.2/submodules/
+  d594337feca84c26fb67fe87b85e6a5c12fda404b611d905f9d138210c311876      2341860
+    qtsvg-everywhere-src-6.11.2.tar.xz
+    https://download.qt.io/official_releases/qt/6.11/6.11.2/submodules/
+  967b5e02ec6b793cdb360622cd6e703132836af983208d678dae4b50f109cd9f     10255120
+    qtmultimedia-everywhere-src-6.11.2.tar.xz
+    https://download.qt.io/official_releases/qt/6.11/6.11.2/submodules/
+
+Qt for Python 6.11.2 (PySide6 and Shiboken6): the *.pyd files in
+_internal\PySide6, pyside6.abi3.dll, and _internal\shiboken6
+
+  cba47efbaad1bedd529725cbc14e21f156c7a19366f07b3edfbb076ffd7afdf8     18053248
+    pyside-setup-everywhere-src-6.11.2.tar.xz
+    https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.11.2-src/
+
+FFmpeg 7.1.5, the libraries Qt Multimedia uses: avcodec-61.dll, avformat-61.dll,
+avutil-59.dll, swresample-5.dll, and swscale-8.dll in _internal\PySide6
+
+  e3963a50831c985933e1a625ed566ec4c7adb5c012c34fa9f84438e1d61bdacc     15931570
+    FFmpeg-n7.1.5.tar.gz
+    https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.5.tar.gz
+  9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23      1512791
+    zlib-1.3.1.tar.gz (linked into avcodec-61.dll and avformat-61.dll)
+    https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz
+
+FFmpeg 9.0.2: tools\ffmpeg\ffmpeg.exe
+
+  8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e     12040788
+    ffmpeg-9.0.2.tar.xz
+    https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+  94469ea48f974f9a4f7d8b7050cb7eceaa92c1f941ed3b6b8137591ba19491de     15827606
+    mingw-w64-63ebe6cdb3ec.tar.gz (the C run-time code linked into ffmpeg.exe)
+    https://github.com/mingw-w64/mingw-w64/archive/63ebe6cdb3ec4d5c586b7f0f0c03dd502e44c296.tar.gz
+
+The source of SRC Explorer itself, with the scripts that build the package, is
+SRC-Explorer-*-source.zip in the same release.
+
+
+Changes made to them
+--------------------
+
+Qt and Qt for Python: no source is changed. After the build, one byte of some of
+the files is changed; THIRD_PARTY_NOTICES.md, "Modified binaries", names the
+files and says why. srcexplorer/packaging/build.py in the source of SRC Explorer
+is the script that does it.
+
+FFmpeg, both builds: none.
+
+
+Building the FFmpeg libraries of Qt Multimedia
+----------------------------------------------
+
+Qt builds these itself. Its scripts are in Qt's own repository, at the tag of
+this Qt, and in the source of SRC Explorer, in
+tools/qt-ffmpeg/qt-provisioning:
+
+  https://code.qt.io/cgit/qt/qt5.git/tree/coin/provisioning/common?h=v6.11.2
+    windows/install-ffmpeg.ps1, windows/zlib.ps1, windows/zlib-helpers.ps1,
+    windows/helpers.ps1, and shared/ffmpeg_config_options.txt
+
+The scripts name the two archives above and check them by SHA-1. They apply no
+patch to FFmpeg. They make two edits to a copy of zlib, both to the build only:
+the line "#include <unistd.h>" is taken out of zconf.h, and the linker option
+"-base:0x5A4C0000" out of win32/Makefile.msc.
+
+You need Visual Studio 2022 with the C++ tools, and MSYS2 with diffutils, make,
+and an assembler (nasm or yasm).
+
+  1. Unpack the archives as C:\FFmpeg-n7.1.5 and C:\zlib-1.3.1. Copy zlib's
+     source to C:\zlib-1.3.1\build\amd64 and make the two edits there.
+  2. In a Visual Studio 2022 x64 developer prompt, in that folder:
+       nmake /f win32\Makefile.msc
+  3. In an MSYS2 shell started from the same prompt, with MSYS2_PATH_TYPE set to
+     inherit:
+       mkdir -p /c/FFmpeg-n7.1.5/build/msvc && cd /c/FFmpeg-n7.1.5/build/msvc
+       ../../configure --prefix=/c/FFmpeg-n7.1.5/build/msvc/installed \
+         --disable-programs --disable-doc --disable-debug --enable-network \
+         --disable-lzma --enable-pic --disable-vulkan --disable-v4l2-m2m \
+         --disable-decoder=truemotion1 --disable-avdevice --disable-avfilter \
+         --enable-zlib --extra-cflags="-IC:/zlib-1.3.1/build/amd64" \
+         --extra-ldflags="-LIBPATH:C:/zlib-1.3.1/build/amd64" \
+         --toolchain=msvc --enable-shared --disable-static
+       make install -j
+
+That is the configure line the scripts produce, and the libraries report the
+same one, option for option (QT-FFMPEG-BUILD.json). A build of your own works
+the same and is not identical byte for byte: compilers differ, and Qt signs its
+files.
+
+
+Building ffmpeg.exe
+-------------------
+
+tools\ffmpeg\README.md and tools\ffmpeg\build.sh in this package are the whole
+recipe.
+
+
+Using your own build
+--------------------
+
+Close SRC Explorer and put your file in place of the one here, under the same
+name. For ffmpeg.exe you can also set the environment variable SRC_FFMPEG to the
+path of yours.

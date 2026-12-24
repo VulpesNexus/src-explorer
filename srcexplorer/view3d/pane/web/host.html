@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src file: data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; form-action 'none'">
+<title>Pane</title>
+<style>html,body,#viewport{height:100%;width:100%;margin:0;overflow:hidden;background:var(--burnout-bg,#101216)}</style>
+<div id="viewport"></div>
+<script>
+(function () {
+  'use strict';
+  const order = ['burnout-data.js', 'burnout-viewport.js', 'vm.js', 'platform.js', 'midi.js', 'm3g.js'];
+  const given = window.__paneInit || {};
+  const host = window.chrome && window.chrome.webview;
+  function tell(message) {
+    if (host) host.postMessage(JSON.stringify(message));
+  }
+  function load(src) {
+    return new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = ok;
+      s.onerror = () => no(new Error('Missing ' + src));
+      document.head.append(s);
+    });
+  }
+  let game = null, closing = false;
+  async function close() {
+    if (closing) return;
+    closing = true;
+    try { if (game) await game.destroy(); } catch (e) { /* closing anyway */ }
+    tell({ t: 'finished' });
+  }
+  window.paneClose = close;
+  window.paneFullscreen = v => { if (game) game.notifyFullscreen(!!v); };
+  window.paneFocus = () => { if (game && !closing) game.focus(); };
+  (async function start() {
+    try {
+      const cache = given.saves || {};
+      for (const [name, value] of Object.entries(given.theme || {})) {
+        document.documentElement.style.setProperty(name, value);
+      }
+      const storage = {
+        getItem: k => Object.prototype.hasOwnProperty.call(cache, k) ? cache[k] : null,
+        setItem(k, v) { cache[k] = String(v); tell({ t: 'store', k, v: cache[k] }); },
+        removeItem(k) { delete cache[k]; tell({ t: 'remove', k }); },
+      };
+      for (const src of order) await load(src);
+      const el = document.getElementById('viewport');
+      game = BurnoutViewport.mount(el, {
+        createEngine: BurnoutBrowser.createEngine,
+        storagePrefix: 'src.burnout.',
+        storage,
+        setFullscreen: on => { tell({ t: 'fullscreen', on: !!on }); return !!on; },
+        onExit: () => close(),
+        onError: e => tell({ t: 'report', text: String((e && e.message) || e) }),
+      });
+      const bar = el.firstElementChild.shadowRoot.querySelector('.bar');
+      const back = document.createElement('button');
+      back.textContent = 'Back to the scene';
+      back.title = 'Close this and return to the scene';
+      back.addEventListener('click', close);
+      bar.append(back);
+      document.addEventListener('keydown', e => {
+        if (e.code === 'Escape' && game.state && game.state.fullscreen) game.toggleFullscreen();
+      });
+      const ok = await game.ready;
+      if (!closing) game.focus();
+      tell({ t: 'started', ok: !!ok });
+    } catch (e) {
+      tell({ t: 'report', text: String((e && e.message) || e) });
+      tell({ t: 'started', ok: false });
+    }
+  })();
+})();
+</script>
+</html>
