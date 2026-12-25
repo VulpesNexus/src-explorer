@@ -96,10 +96,16 @@ datas += [(src, dest) for src, dest in
                 os.path.join("srcexplorer", "theme", "icons"))
           if os.path.basename(src) != "demo.py"
           # The design notes of the family, for whoever adds a drawing.
-          and not (EXPLORING and os.path.basename(src) == "ICONS.md")
-          # The loading pictures are the game's own. A build people can
-          # download never holds them; the bar draws its own cars instead.
-          and not (EXPLORING and "loading" in dest.split(os.sep))]
+          and not (EXPLORING and os.path.basename(src) == "ICONS.md")]
+
+
+# The program's own icon, for the window here and for the program file below.
+# Without the file, PyInstaller gives the program its own.
+APP_ICON = os.path.join(ROOT, "srcexplorer", "theme", "app-icon",
+                        "SRC-Explorer.ico")
+APP_ICON = APP_ICON if os.path.isfile(APP_ICON) else None
+if APP_ICON:
+    datas.append((APP_ICON, os.path.join("srcexplorer", "theme", "app-icon")))
 
 
 # The 3D view's web pane: its page and Microsoft's WebView2 loader, read from
@@ -430,6 +436,7 @@ exe = EXE(                                                     # noqa: F821
     [],
     exclude_binaries=True,
     name=APP_NAME,
+    icon=APP_ICON,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

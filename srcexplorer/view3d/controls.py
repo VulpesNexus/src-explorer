@@ -240,6 +240,89 @@ class Gizmo(QWidget):
         painter.end()
 
 
+class NameTags(QWidget):
+    """The name of each vehicle of a file of many, over the vehicle.
+
+    Laid over the whole view and out of the way of the mouse, like the axes.
+    The nearest is written first. One that would cover another goes up a line
+    or two, with a thread down to what it names, and where the picture is too
+    full for that it waits until there is room.
+    """
+
+    LINES = 7
+
+    def __init__(self, parent, tokens) -> None:
+        super().__init__(parent)
+        self.setObjectName("viewNames")
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAccessibleName("Names of the vehicles")
+        self._camera, self._rows = None, ()
+        self.set_tokens(tokens)
+
+    def set_tokens(self, tokens) -> None:
+        self._ink = QColor(tokens.text.primary)
+        self._paper = QColor(tokens.surface.window)
+        self._paper.setAlphaF(0.72)
+        font = self.font()
+        font.setPixelSize(tokens.type.caption.size)
+        self.setFont(font)
+        self.update()
+
+    def set_camera(self, camera) -> None:
+        self._camera = camera
+        self.update()
+
+    def set_rows(self, rows) -> None:
+        """``(name, lo, hi)`` of what is drawn; none hides the names."""
+        self._rows = tuple(rows)
+        self.setVisible(bool(self._rows))
+        self.update()
+
+    def placed(self) -> list:
+        """``(name, its rectangle, the point it names)`` as they are drawn."""
+        if self._camera is None:
+            return []
+        eye, words = self._camera.eye, self.fontMetrics()
+        high, whole, out = words.height() + 2, QRectF(self.rect()), []
+        rows = sorted(self._rows, key=lambda row: sum(
+            ((row[1][k] + row[2][k]) / 2.0 - eye[k]) ** 2 for k in range(3)))
+        for name, lo, hi in rows:
+            top = tuple((lo[k] + hi[k]) / 2.0 if k != 1 else hi[1]
+                        for k in range(3))
+            spot = screen_rect(self._camera, top, top, self.width(),
+                               self.height())
+            if spot is None:
+                continue
+            wide = words.horizontalAdvance(name) + 10
+            for line in range(self.LINES):
+                tag = QRectF(spot.x() - wide / 2.0,
+                             spot.y() - (line + 1) * (high + 2), wide, high)
+                if not line and tag.top() < 0.0 <= spot.y():
+                    tag.moveTop(0.0)        # its top is at the rim: inside
+                if whole.contains(tag) and not any(
+                        tag.intersects(other) for _n, other, _p in out):
+                    out.append((name, tag, QPointF(spot.x(), spot.y())))
+                    break
+        return out
+
+    def paintEvent(self, event) -> None:                     # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        placed = self.placed()
+        thread = QColor(self._ink)
+        thread.setAlphaF(0.45)
+        painter.setPen(QPen(thread, 1.0))
+        for _name, tag, spot in placed:
+            painter.drawLine(QPointF(spot.x(), tag.bottom()), spot)
+        for name, tag, _spot in placed:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(self._paper)
+            painter.drawRoundedRect(tag, 3, 3)
+            painter.setPen(self._ink)
+            painter.drawText(tag, int(Qt.AlignmentFlag.AlignCenter), name)
+        painter.end()
+
+
 class Notice(QWidget):
     """What is said over a view that has nothing to draw, and the one
     thing to do about it."""

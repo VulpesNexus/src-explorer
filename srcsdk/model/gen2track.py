@@ -1052,7 +1052,7 @@ class Texture(object):
         self.format = blob[offset + RASTER_FORMAT]
         # **Xbox, Xbox 360 and PSP serialize their own native record**, so the
         # PS2 `RwRaster` fields above are not theirs (an Xbox "width" is the
-        # D3D format word). `model.gen23raster` recognises the record and, when
+        # D3D format word). `model.gen23raster` recognizes the record and, when
         # it does, its own statement replaces the PS2 reading; a PS2 record is
         # recognised as none of them and keeps the fields above unchanged.
         self.family = None
@@ -1485,19 +1485,26 @@ class Material(object):
 
     @property
     def vertex_alpha(self):
-        """The alpha a PS2 surface's vertices carry, or `None` off PS2.
+        """The alpha a PS2 surface's vertices are drawn with, or `None` off PS2.
 
         *Decoded* over the 833 PS2 tracks with a streamed world: property bit
         0, the cut-out, has 4 on every vertex, blended or not, and any other
-        blended surface has `ALPHA_1`'s own `FIX`, its opacity. **The specular
-        shader's cut-outs have 128**, like its opaque surfaces: its
-        microprogram writes an alpha of its own. Instances store no vertex
-        color, and the same 4 is *inferred* for them from their Xbox twins.
+        blended surface has `ALPHA_1`'s own `FIX`, its opacity. Instances
+        store no vertex color, and the same 4 is *inferred* for them from
+        their Xbox twins.
+
+        **The specular shader's cut-outs store 128 and are drawn with 4 too**
+        (T537). Its microprogram, `G3_Gen_ADC_S` (0x46EE80 in the Revenge
+        prototype of 2005-07-14), replaces the stored alpha by the strength of
+        the highlight, and by the `x` of quadword 1009 where that is stronger
+        (`MAXx vf25, vf25, vf26x`). `CB4TrackRenderer::ReallySetMaterial`
+        puts 4.0 there for `eTS_Specular` alone (0x142AB8), and the retail
+        programs of Burnout 3, Revenge, and Dominator do the same. In a
+        highlight more of the picture passes; a view without one has 4.
         """
         if self.native is not None:
             return None
-        if (self.properties & PROPERTY_CUTOUT
-                and self.shader_name != "eTS_Specular"):
+        if self.properties & PROPERTY_CUTOUT:
             return CUTOUT_VERTEX_ALPHA
         return None if self.opaque else self.alpha_fix
 

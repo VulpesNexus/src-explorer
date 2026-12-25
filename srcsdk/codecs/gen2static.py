@@ -366,7 +366,7 @@ class Gen2StaticCodec(Codec):
     # ---- locator membership (§4) -------------------------------------------
     #
     # **What a `.DAT` member is, stated by the codec.** Before this the answer
-    # was "nothing in any sense `openable.read` could honour": the outline's
+    # was "nothing in any sense `openable.read` could honor": the outline's
     # eight children are rows such as `materials: 12` — a *description* of a
     # table, with no byte range and no key. Those rows are still not members
     # and never become ones by accident, which is why membership is declared
@@ -684,10 +684,10 @@ class Gen2StaticCodec(Codec):
         for t in obj.textures():
             # **Xbox, Xbox 360 and PSP, since 2026-10-23.** Each platform's
             # `CGtTexture` is its own native resource; `model.gen23raster`
-            # recognises it from the record and decodes level 0. Measured
+            # recognizes it from the record and decodes level 0. Measured
             # over every held file: 55,588 Xbox, 47,677 Xbox 360 and 61,263
-            # PSP records are each recognised as their platform's record, and
-            # no PS2 record is recognised as any of them.
+            # PSP records are each recognized as their platform's record, and
+            # no PS2 record is recognized as any of them.
             fam = gen23raster.family(obj.static, t.offset, obj.be)
             if fam is not None:
                 try:

@@ -112,7 +112,7 @@ def elf_parse(blob, name="<memory>"):
 #: The Xbox entry point and kernel thunk are XOR-obfuscated with a per-target
 #: key. Retail and the two debug kits use different keys, so the right one is
 #: the one that yields an address inside the image.
-#: 0xE682F45B was labelled "chihiro" until 2026-10-11; it is the Xbox Live beta
+#: 0xE682F45B was labeled "chihiro" until 2026-10-11; it is the Xbox Live beta
 #: kit key, and Chihiro's is 0x40B5C16E (see srcsdk.bin.xbe.ENTRY_KEYS).
 XBE_ENTRY_KEYS = ((0xA8FC57AB, "retail"), (0x94859D4B, "debug"),
                   (0xE682F45B, "beta"), (0x40B5C16E, "chihiro"))

@@ -55,6 +55,20 @@ from ..model import trackresource
 LIGHT_AS_STORED = "stored values"
 
 
+def _see_through(scene):
+    """What a manifest adds for a track of which no mesh says in which pass of
+    the world it is drawn (`DrawState.render_pass`): Burnout 1, and the DS.
+
+    The 3D view draws what is see-through there from the farthest to the
+    nearest, and the add-on lets Blender do the same
+    (`blender.scenebuild._draw_by_distance`).
+    """
+    if any(getattr(mesh.draw_state, "render_pass", None) is not None
+           for mesh in scene.meshes):
+        return {}
+    return {"see_through": "by distance"}
+
+
 def _read(path):
     """The asset's bytes — `core.openable`, never builtin `open`.
 
@@ -1602,7 +1616,8 @@ def build(psw_path, outdir, layer=DEFAULT_LAYER):
     """
     from ..codecs import pss, psw
     from ..core import trackasset
-    from ..knowledge import materialstates, stillscene, resolve as resolve_mod
+    from ..knowledge import (filepictures, materialstates, stillscene,
+                             resolve as resolve_mod)
     from ..model import gltf as gltf_mod, export as export_mod
     from ..model import trackedit as trackedit_mod
 
@@ -1704,6 +1719,7 @@ def build(psw_path, outdir, layer=DEFAULT_LAYER):
     materialstates.hold_edges(scene)
     blend = materialstates.split(scene, images, declared_alpha)
     stillscene.state_ground(scene, images, blend)
+    grounds = filepictures.state_ground(scene, images)
     shapes = materialstates.shapes(images, declared_alpha)
     glb = gltf_mod.glb_bytes(scene, textures=images, source_name=stem,
                              blended=declared_alpha, blend=blend,
@@ -1931,6 +1947,7 @@ def build(psw_path, outdir, layer=DEFAULT_LAYER):
         # say what it is forces its reader to guess from the payload.
         "kind": "track",
         "light": LIGHT_AS_STORED,
+        **_see_through(scene),
         "name": stem.upper(),
         "track": stem.upper(),          # kept: pre-2026-08-03 readers use it
         "projected_from": platform,
@@ -1958,6 +1975,7 @@ def build(psw_path, outdir, layer=DEFAULT_LAYER):
                                in sorted(declared_alpha.items())),
         "material_blend": blend,
         "cutout_shapes": shapes,
+        "material_ground": grounds,
         # **The sky is a unit dome the engine draws around the camera**, so it
         # is carried at the identity and named here rather than dropped: an
         # importer hides it, the object count still reports it, and one click
@@ -2558,7 +2576,8 @@ def build_gen2(streamed_path, outdir):
     from ..codecs import base as codec_base
     from ..codecs import gen2streamed as gen2streamed_mod
     from ..core import trackasset
-    from ..knowledge import materialstates, stillscene, resolve as resolve_mod
+    from ..knowledge import (filepictures, materialstates, stillscene,
+                             resolve as resolve_mod)
     from ..model import gltf as gltf_mod, export as export_mod
 
     verdict = trackasset.classify(streamed_path)
@@ -2606,9 +2625,11 @@ def build_gen2(streamed_path, outdir):
     materialstates.hold_edges(scene)
     blend = materialstates.split(scene, pictures, declared)
     stillscene.state_ground(scene, pictures, blend)
+    grounds = filepictures.state_ground(scene, pictures, brighten=True)
     shapes = materialstates.shapes(pictures, declared)
     glb = gltf_mod.glb_bytes(scene, textures=pictures,
-                             source_name=stem, blended=declared, blend=blend)
+                             source_name=stem, blended=declared, blend=blend,
+                             overbright=True)
 
     unavailable = {}
     # **View-only, and the reason is the true one.** These rasters decode and
@@ -2711,6 +2732,7 @@ def build_gen2(streamed_path, outdir):
                                in sorted(declared.items())),
         "material_blend": blend,
         "cutout_shapes": shapes,
+        "material_ground": grounds,
         "counts": {
             "meshes": len(scene.meshes),
             # **A Generation 2/3 track is mostly instanced, so a mesh count
@@ -2808,7 +2830,7 @@ def build_b1xbox(world_path, outdir):
     """
     from ..codecs import b1xbox
     from ..core import trackasset
-    from ..knowledge import (b1xboxtrack, materialstates, stillscene,
+    from ..knowledge import (b1xboxtrack, filepictures, materialstates, stillscene,
                              resolve as resolve_mod)
     from ..model import export as export_mod, gltf as gltf_mod
 
@@ -2863,11 +2885,12 @@ def build_b1xbox(world_path, outdir):
     materialstates.hold_edges(scene)
     blend = materialstates.split(scene, images, scene.material_alpha)
     stillscene.state_ground(scene, images, blend)
+    grounds = filepictures.state_ground(scene, images)
     shapes = materialstates.shapes(images, scene.material_alpha)
     materials = export_mod.material_names(scene)
     doc = {
         "kind": "track", "name": stem.upper(), "track": stem.upper(),
-        "light": LIGHT_AS_STORED,
+        "light": LIGHT_AS_STORED, **_see_through(scene),
         "projected_from": "xbox", "source": os.path.basename(world_path),
         "world_generation": "gen0",
         "gameplay_layer": _layer_field(DEFAULT_LAYER, logical),
@@ -2877,6 +2900,7 @@ def build_b1xbox(world_path, outdir):
                                in sorted(scene.material_alpha.items())),
         "material_blend": blend,
         "cutout_shapes": shapes,
+        "material_ground": grounds,
         "non_render_roles": ["collision"]
         + list(resolve_mod.RESIDENT_NON_RENDER_ROLES)
         + [resolve_mod.FAR_COPY],
@@ -2973,6 +2997,7 @@ def build_ds(world_path, outdir):
     """
     from ..core import trackasset
     from ..knowledge import dstrack as whole
+    from ..knowledge import filepictures
     from ..model import export as export_mod, gltf as gltf_mod
 
     verdict = trackasset.classify(world_path)
@@ -3007,12 +3032,13 @@ def build_ds(world_path, outdir):
     name = track.name.upper() or bundle_mod.asset_name_for(world_path, "track")
     doc = {
         "kind": "track", "name": name, "track": name,
-        "light": LIGHT_AS_STORED,
+        "light": LIGHT_AS_STORED, **_see_through(scene),
         "projected_from": "ds", "source": os.path.basename(world_path),
         "materials": materials,
         "material_alpha": dict((label, mode) for label, (mode, _cut)
                                in sorted(scene.material_alpha.items())),
         "single_sided_materials": sorted(scene.single_sided),
+        "material_ground": filepictures.state_ground(scene, images),
         "non_render_roles": ["collision", "sky"],
         "counts": {"meshes": len(scene.meshes),
                    "placements": len(scene.placements()),

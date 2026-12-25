@@ -26,6 +26,7 @@ from __future__ import annotations
 import math
 import struct
 import weakref
+from dataclasses import dataclass, replace
 from typing import Any
 
 from PySide6.QtCore import Qt
@@ -508,6 +509,24 @@ def buffers_for(data):
             expand(pos, nor, data.point_indices))
 
 
+@dataclass(frozen=True, eq=False)
+class Look:
+    """Everything the card is told of one piece before it draws it. Two pieces
+    that look the same hold the same object (:meth:`GLView._look`)."""
+
+    kind: str
+    equation: str
+    #: The material whose picture is sampled, or ``""``.
+    picture: str
+    color: tuple
+    push: tuple
+    #: ``(name of the uniform, value)``, all of them numbers. The two about a
+    #: picture are only there where one is sampled.
+    numbers: tuple
+    #: ``palette.reflection_pass``, or ``None``.
+    shine: tuple | None
+
+
 class GLView(QOpenGLWidget, QOpenGLFunctions):
     """Hardware renderer for a :class:`SceneData`, same protocol as SoftView."""
 
@@ -558,6 +577,11 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         self._last_drawn = 0
         self._has_normals = True
         self._overlay = None
+        #: The scene's pieces as they lie in the buffer, and their order
+        #: (:meth:`_lay_out`, ``palette.DrawOrder``).
+        self._pieces: tuple = ()
+        self._order = None
+        self._forget_looks()
         self.setSizePolicy(QSizePolicy.Policy.Expanding,
                            QSizePolicy.Policy.Expanding)
         self.setMinimumHeight(240)
@@ -567,9 +591,9 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         ordered = palette.native_depth_batches(data) if data else None
         self._native_depth_batches = ordered
         self._data = data
-        # Identity, not position, because the draw rows hand back batches.
-        overlays = palette.coplanar_overlays(data) if data else frozenset()
-        self._overlay_batches = {id(data.batches[i]) for i in overlays}
+        self._nearer = palette.coplanar_overlays(data) if data else frozenset()
+        self._order = None
+        self._set_pieces(data.batches if data else ())
         self._colors = palette.material_colors(data) if data else {}
         self._rasters = {}
         self._textures_dirty = True
@@ -643,6 +667,77 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
 
     def budget(self) -> int:
         return 1 << 30
+
+    # -- what is known of the pieces ---------------------------------------
+    def _set_pieces(self, pieces) -> None:
+        self._pieces = tuple(pieces)
+        # Identity, not position, because the draw rows hand back batches.
+        self._overlay_batches = {id(self._pieces[i]) for i in self._nearer}
+        self._order = None
+        self._forget_looks()
+
+    def _forget_looks(self) -> None:
+        #: What the looks were worked out for; ``id`` of a piece and its look;
+        #: the looks themselves; the runs of each phase; and the marks.
+        self._looked_at: tuple = ()
+        self._looks: dict = {}
+        self._shared: dict = {}
+        self._runs: dict = {}
+        self._mark_runs = None
+
+    def _keep_order(self) -> None:
+        """Have the order, and no look that something has changed since. Asked
+        for each picture, so nothing that sets a mode, a selection, a paint, or
+        a theme has to say so."""
+        if self._order is None or self._order.data is not self._data:
+            self._order = palette.DrawOrder(self._data, batches=self._pieces)
+            self._forget_looks()
+        now = (self._selected, self._dimmed, self._tokens, self._mode, self._colors,
+               self._textures, getattr(self, "_cutouts", None),
+               getattr(self, "_premultiplied", None), self._uvbo)
+        was = self._looked_at
+        if len(now) != len(was) or any(a is not b for a, b in zip(now[2:], was[2:])):
+            self._forget_looks()
+        elif now[0] is not was[0] or now[1] is not was[1]:
+            # A selection or a dimming changes the look of its own parts alone.
+            changed = (now[0] ^ was[0]) | (now[1] ^ was[1])
+            for b in self._pieces if changed else ():
+                if b.part in changed:
+                    self._looks.pop((id(b), False), None)
+                    self._looks.pop((id(b), True), None)
+            self._runs, self._mark_runs = {}, None
+        self._looked_at = now
+
+    def _lay_out(self, data) -> list:
+        """``[(start, count)]``: the triangle vertices in the order they go to
+        the card, that of the picture (``palette.DrawOrder.sequence``), so that
+        pieces drawn one after the other can be drawn at once.
+
+        ``[]`` where the order stays that of the scene: where one is stated
+        for every piece, or the pieces do not cover each vertex once."""
+        self._set_pieces(data.batches)
+        if self._native_depth_batches is not None:
+            return []
+        spans = sorted((b.start, b.count) for b in data.batches if b.kind == "tri")
+        at = 0
+        for start, count in spans:
+            if start != at or count % 3:
+                return []
+            at += count
+        if at != len(data.indices):
+            return []
+        pieces, moves, at = list(data.batches), [], 0
+        for position in palette.DrawOrder(data).sequence():
+            b = pieces[position]
+            if moves and moves[-1][0] + moves[-1][1] == b.start:
+                moves[-1] = (moves[-1][0], moves[-1][1] + b.count)
+            else:
+                moves.append((b.start, b.count))
+            if b.start != at:
+                pieces[position] = replace(b, start=at)
+            at += b.count
+        self._set_pieces(pieces)
+        return moves
 
     # -- GL ----------------------------------------------------------------
     def initializeGL(self) -> None:                          # noqa: N802
@@ -762,9 +857,11 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         nothing to a card and would have been the wrong trade only if it were
         not.
 
-        A batch's ``start``/``count`` are already positions in the index array,
-        so after expansion they are positions in the vertex array unchanged —
-        no remapping, and the adapter stays the single owner of what a batch is.
+        A batch's ``start``/``count`` are positions in the index array, so after
+        expansion they are positions in the vertex array. The triangles are then
+        laid out in the order of the picture (:meth:`_lay_out`), and the view
+        keeps its own batches that say where each one went; the lines and the
+        points stay where they are.
 
         **The expansion itself is no longer done here when the worker already
         did it** (register row D-3). Every index was walked in pure Python
@@ -788,12 +885,20 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
 
         nor = data.normals
 
-        def make(arr):
+        moves = self._lay_out(data)
+
+        def make(arr, wide=0):
+            """``wide`` numbers to a vertex, where the triangles are laid out."""
             if not arr:
                 return None
             buf = QOpenGLBuffer(QOpenGLBuffer.Type.VertexBuffer)
             buf.create(); buf.bind()
-            raw = arr.tobytes()
+            if wide and moves:
+                held = memoryview(arr)
+                raw = b"".join([held[start * wide:(start + count) * wide]
+                                for start, count in moves])
+            else:
+                raw = arr.tobytes()
             buf.allocate(raw, len(raw))
             return buf
 
@@ -804,7 +909,7 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
             tn = array("f", tn)                             # the scene keeps its own
             for start, faces in planes.items():
                 tn[start * 3:start * 3 + len(faces)] = faces
-        self._vbo, self._nbo = make(tp), make(tn)
+        self._vbo, self._nbo = make(tp, 3), make(tn, 3)
         colors = getattr(data, "colors", ())
         if colors:
             from array import array
@@ -813,11 +918,11 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
                 expanded = array("f")
                 for vertex in data.indices:
                     expanded.extend(colors[vertex * 3:vertex * 3 + 3])
-            self._cbo = make(expanded)
+            self._cbo = make(expanded, 3)
         if data.uvs:
             uv = (data.expanded_uvs if data.prepared else
                   self._expand_uvs(data.uvs, data.indices))
-            self._uvbo = make(uv)
+            self._uvbo = make(uv, 2)
         self._lbo, self._lnbo = make(lp), make(ln)
         if colors and self._lbo is not None:
             from array import array
@@ -835,11 +940,15 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
     def _feed(self, place, normal=None, uv=None, color=None) -> None:
         """Point every vertex attribute at its buffer, or turn it off.
 
-        All four, for every draw. One left on from the scene before still
-        names a buffer that scene took with it, and the card's driver then
-        read the first bytes of memory: a track followed by a file of points
-        alone (*Only this file* on lanes, starts, or props) ended the program
-        (2026-12-24)."""
+        All four, unless the draw before was fed the same. One left on from
+        the scene before still names a buffer that scene took with it, and the
+        card's driver then read the first bytes of memory: a track followed by
+        a file of points alone (*Only this file* on lanes, starts, or props)
+        ended the program (2026-12-24)."""
+        fed = place, normal, uv, color
+        if self._fed is not None and all(a is b for a, b in zip(fed, self._fed)):
+            return
+        self._fed = fed
         for slot, buf, wide in ((0, place, 3), (1, normal, 3), (2, uv, 2),
                                 (3, color, 3)):
             if buf is None:
@@ -925,6 +1034,8 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         """
         import time                                          # noqa: PLC0415
         t0 = time.perf_counter()
+        # Whatever drew since the last picture left the card as it liked.
+        self._worn = self._fed = None
         # A clean start whatever an interrupted pass left behind: glClear
         # honors the color and depth masks, so a mask left off would leave
         # the previous frame on screen. The depth-only pass's offset is set
@@ -1013,8 +1124,13 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         depth-tested with their bias (palette.overlay_batches).
         """
         data = self._data
-        parts = {p.index: p for p in data.parts}
-        materials={m.name:m for m in data.materials}
+        kept = getattr(self, "_pieces", None) is not None
+        if kept:
+            self._keep_order()
+            parts, materials = self._order.parts, self._order.materials
+        else:                           # a stand-in: the plain rows, one by one
+            parts = {p.index: p for p in data.parts}
+            materials = {m.name: m for m in data.materials}
         drawn = 0
         ground = QColor(self._tokens.surface.sunken)
         ground_rgb = (ground.redF(), ground.greenF(), ground.blueF())
@@ -1034,6 +1150,9 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
                 self.glDepthFunc(GL_LEQUAL)
             return drawn
         sky = palette.sky_batches(data, self._visible, self._camera)
+        if sky and kept:
+            wanted = {b.part for b in sky}
+            sky = [b for b in self._pieces if b.kind == "tri" and b.part in wanted]
         if sky:
             drawn += self._draw_sky(program, sky, parts, materials, ground_rgb)
         # Each row's depth mask, and any authored depth-only pass after it,
@@ -1043,21 +1162,24 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         shapes = (getattr(self, "_cutouts", ())
                   if getattr(self, "_mode", "") in ("textured", "shaded") else ())
         faint = False
-        for _phase, b, part, alpha, write, depth_pass, fringe in palette.draw_passes(
-                data, self._visible, self._camera.eye, materials, shapes):
+        rows = (self._rows(shapes, ground_rgb) if kept else
+                [(*row[1:], None, id(row[1]) in getattr(self, "_overlay_batches", ()))
+                 for row in palette.draw_passes(
+                     data, self._visible, self._camera.eye, materials, shapes)])
+        for b, part, alpha, write, depth_pass, fringe, look, nearer in rows:
             if fringe is not faint:
                 self.glUniform1f(self._u["u_fringe"], 1.0 if fringe else 0.0)
                 faint = fringe
             if write is not current:
                 self.glDepthMask(write)
                 self._depth_write = current = write
-            nearer = id(b) in getattr(self, "_overlay_batches", ())
             if nearer:
                 # An authored overlay lies on its base; compared a hair
                 # nearer the eye so the two do not fight for the pixel.
                 self.glPolygonOffset(*palette.OVERLAY_DEPTH_OFFSET)
                 self.glEnable(GL_POLYGON_OFFSET_FILL)
-            drawn += self._draw_one(program, b, part, alpha, ground_rgb, material=materials.get(b.material))
+            drawn += self._draw_one(program, b, part, alpha, ground_rgb,
+                                    material=materials.get(b.material), look=look)
             if nearer:
                 self.glDisable(GL_POLYGON_OFFSET_FILL)
                 self.glPolygonOffset(*palette.BLEND_DEPTH_OFFSET)
@@ -1071,8 +1193,10 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         # The wires over a road darken what is behind them, and are often the
         # last thing drawn: the lanes after them came out black (2026-12-24).
         self._apply_equation("")
-        overlay = palette.overlay_batches(data, self._visible)
-        if overlay:
+        marks = (self._marks() if kept else palette.mark_runs(
+            palette.overlay_batches(data, self._visible),
+            getattr(self, "_selected", ()), getattr(self, "_dimmed", ())))
+        if marks:
             # Logical inspection lines/points lie on the surfaces they
             # describe; depth-tested as they are, they lose to those surfaces
             # on a share of their pixels. Drawn last, still depth-tested but
@@ -1083,19 +1207,58 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
                 # Every edge first: among thousands of nodes side by side, the
                 # edge of the next one covered the color of the last.
                 for edge in (True, False):
-                    for b, part in overlay:
-                        vbo = self._lbo if b.kind == "line" else self._pbo
-                        count = self._draw_mark(
-                            b.kind, vbo, b.start, b.count,
-                            (1.0, 1.0, 1.0) if b.part in self._selected
-                            else palette.mark_rgb(part, b), palette.mark_size(b),
-                            0.4 if palette.is_dimmed(b.part, self._dimmed) else 1.0,
-                            edge)
-                        drawn += 0 if edge else count
+                    for kind, start, count, rgb, size, alpha in marks:
+                        done = self._draw_mark(
+                            kind, self._lbo if kind == "line" else self._pbo,
+                            start, count, rgb, size, alpha, edge)
+                        drawn += 0 if edge else done
             finally:
                 program.bind()
                 self.glDepthMask(True)
         return drawn
+
+    def _rows(self, shapes, ground_rgb) -> list:
+        """``palette.draw_passes`` for this picture, each row with its look and
+        whether it lies on another surface, and each run of rows as one.
+
+        A run is rows that follow each other in the picture, lie side by side
+        in the buffer, and look the same. The card draws the triangles of one
+        call in their order, so the picture is the same to the pixel; and that
+        is why a see-through piece that writes its depth after its color
+        stays by itself, or it would no longer hide the next."""
+        rows = []
+        for phase, fixed, loose in self._order.phases(
+                self._visible, self._camera.eye, shapes):
+            runs = self._runs.get(phase)
+            if runs is None or runs[0] is not fixed:
+                runs = self._runs[phase] = fixed, self._joined(fixed, ground_rgb)
+            rows += runs[1]
+            rows += self._joined(loose, ground_rgb)
+        return rows
+
+    def _joined(self, rows, ground_rgb) -> list:
+        out, last = [], None
+        for _phase, b, part, alpha, write, depth_pass, fringe in rows:
+            look = self._look(b, part, alpha, ground_rgb)
+            nearer = id(b) in self._overlay_batches
+            if (last is not None and last[6] is look and last[3] is write
+                    and last[5] is fringe and last[7] is nearer
+                    and not depth_pass and not last[4] and look.shine is None
+                    and last[0].start + last[0].count == b.start):
+                last[0] = replace(last[0], count=last[0].count + b.count)
+                continue
+            last = [b, part, alpha, write, depth_pass, fringe, look, nearer]
+            out.append(last)
+        return out
+
+    def _marks(self) -> list:
+        """``palette.mark_runs`` of what is shown."""
+        if self._mark_runs is None or self._mark_runs[0] is not self._visible:
+            self._mark_runs = self._visible, palette.mark_runs(
+                palette.marks_in_order(row for row in self._order.marks
+                                        if row[0].part in self._visible),
+                self._selected, self._dimmed)
+        return self._mark_runs[1]
 
     def _draw_mark(self, kind, vbo, start, count, rgb, size, alpha=1.0,
                    edge=False) -> int:
@@ -1120,6 +1283,7 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         self.glUniform1f(slots["u_depth_bias"], palette.logical_bias(self._camera))
         program.setUniformValue(slots["u_color"], *(float(c) for c in (
             palette.MARK_EDGE if edge else rgb)), float(alpha))
+        self._worn = None               # another program's uniforms are set now
         self._feed(vbo)
         self.glDrawArrays(GL_LINES if kind == "line" else GL_POINTS, start, count)
         return count // 2 if kind == "line" else count
@@ -1226,20 +1390,17 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         self.glDepthMask(write)
         self._depth_write = write
 
-    def _draw_one(self, program, b, part, alpha, ground_rgb,
-                  slots=None, material=None, both_sides=False) -> int:
-        slots = slots or self._u
-        if slots is self._u:
-            self._apply_equation(palette.equation(part))
-        if "u_cull_backfaces" in slots:
-            self.glUniform1f(slots["u_cull_backfaces"],
-                1.0 if b.kind == "tri" and not both_sides and getattr(getattr(part,"draw_state",None),"cull_backfaces",None) is True else 0.0)
-        if "u_sky_picture" in slots:
-            self.glUniform1f(slots["u_sky_picture"], palette.reflects(part))
-        if "u_depth_push" in slots:
-            program.setUniformValue(slots["u_depth_push"], *palette.depth_push(part))
-        textured = "u_use_tex" in slots and self._samples_texture(b, part)
-        # The file's own colour multiplies what is drawn (`palette.part_tint`):
+    def _look(self, b, part, alpha, ground_rgb, both_sides=False) -> Look:
+        """How one piece looks: every rule of ``palette`` about it, asked once
+        for as long as :meth:`_keep_order` finds nothing changed."""
+        key = id(b), both_sides
+        look = self._looks.get(key)
+        if look is not None:
+            return look
+        materials = self._order.materials
+        state = getattr(part, "draw_state", None)
+        textured = self._samples_texture(b, part)
+        # The file's own color multiplies what is drawn (`palette.part_tint`):
         # the texel when textured, the whole surface when the file says the
         # surface is untextured — Burnout 2's glass is (0, 0, 0) at its alpha.
         rgb = palette.surface_rgb(
@@ -1253,72 +1414,87 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         if self._mode == "wireframe":
             color = QColor(self._tokens.text.secondary)
             rgb = (color.redF(), color.greenF(), color.blueF())
-        program.setUniformValue(slots["u_color"], float(rgb[0]), float(rgb[1]),
-                                float(rgb[2]), float(alpha))
-        if "u_flat" in slots:
-            self.glUniform1f(slots["u_flat"],
-                0.0 if getattr(part, "has_normals", False) else 1.0)
-        if "u_alpha_mode" in slots:
-            mode, cutoff = palette.draw_alpha(part, material)
-            self.glUniform1f(slots["u_alpha_mode"],
-                1.0 if mode == "OPAQUE" else 2.0 if mode == "MASK" else 0.0)
-            self.glUniform1f(slots["u_alpha_cutoff"], float(cutoff) if cutoff is not None else -1.0)
-        if "u_color_screen" in slots:
-            self.glUniform1f(slots["u_color_screen"],
-                1.0 if getattr(part, "color_interpolation", None) == "screen" else 0.0)
-        if "u_prelit" in slots:
-            self.glUniform1f(slots["u_prelit"],
-                1.0 if (b.kind in ("tri", "line") and getattr(part, "prelit", False)
-                        and getattr(part, "role", "") != "collision"
-                        and self._mode in ("textured", "shaded")) else 0.0)
-        if "u_use_tex" in slots:
-            # PySide's scalar setUniformValue overload wrote zero to these
-            # float uniforms on the Windows GL path. The direct GL call is
-            # needed for the texture toggle as well as dimming/selection.
-            self.glUniform1f(slots["u_use_tex"],
-                             1.0 if textured else 0.0)
-            self.glUniform1f(slots["u_dim"],
-                             1.0 if textured and dimmed else 0.0)
-            if textured:
-                self._textures[b.material].bind(0)
-                if "u_tex_premultiplied" in slots:
-                    self.glUniform1f(slots["u_tex_premultiplied"], 1.0
-                                     if b.material in getattr(self, "_premultiplied", ())
-                                     else 0.0)
-                if "u_tex_cutout" in slots:
-                    self.glUniform1f(slots["u_tex_cutout"], 1.0
-                                     if b.material in getattr(self, "_cutouts", ())
-                                     else 0.0)
-        if "u_selected" in slots:
-            self.glUniform1f(slots["u_selected"],
-                             1.0 if b.part in self._selected else 0.0)
-        if "u_reach" in slots:
-            self.glUniform1f(slots["u_reach"], palette.WIRE_REACH
-                             if palette.is_wire(part, b) else 0.0)
-        if "u_wire" in slots:
-            self.glUniform1f(slots["u_wire"],
-                             1.0 if self._mode == "wireframe" and b.kind == "tri" else 0.0)
+        mode, cutoff = self._order.alpha_of(part, materials.get(b.material))
+        numbers = [
+            ("u_cull_backfaces", 1.0 if b.kind == "tri" and not both_sides
+             and getattr(state, "cull_backfaces", None) is True else 0.0),
+            ("u_sky_picture", palette.reflects(part)),
+            ("u_flat", 0.0 if getattr(part, "has_normals", False) else 1.0),
+            ("u_alpha_mode", 1.0 if mode == "OPAQUE" else 2.0 if mode == "MASK" else 0.0),
+            ("u_alpha_cutoff", float(cutoff) if cutoff is not None else -1.0),
+            ("u_color_screen",
+             1.0 if getattr(part, "color_interpolation", None) == "screen" else 0.0),
+            ("u_prelit",
+             1.0 if (b.kind in ("tri", "line") and getattr(part, "prelit", False)
+                     and getattr(part, "role", "") != "collision"
+                     and self._mode in ("textured", "shaded")) else 0.0),
+            ("u_use_tex", 1.0 if textured else 0.0),
+            ("u_dim", 1.0 if textured and dimmed else 0.0),
+            ("u_selected", 1.0 if b.part in self._selected else 0.0),
+            ("u_reach", palette.WIRE_REACH if palette.is_wire(part, b) else 0.0),
+            ("u_wire", 1.0 if self._mode == "wireframe" and b.kind == "tri" else 0.0)]
+        if textured:
+            numbers += [
+                ("u_tex_premultiplied",
+                 1.0 if b.material in getattr(self, "_premultiplied", ()) else 0.0),
+                ("u_tex_cutout",
+                 1.0 if b.material in getattr(self, "_cutouts", ()) else 0.0)]
+        shine = palette.reflection_pass(part, self._mode, ground_rgb) if b.kind == "tri" else None
+        fields = (b.kind, palette.equation(part), b.material if textured else "",
+                  (float(rgb[0]), float(rgb[1]), float(rgb[2]), float(alpha)),
+                  palette.depth_push(part), tuple(numbers),
+                  shine and (*shine, dimmed))
+        look = self._shared.get(fields)
+        if look is None:
+            look = self._shared[fields] = Look(*fields)
+        self._looks[key] = look
+        return look
+
+    def _wear(self, program, look: Look) -> None:
+        """Tell the card what differs from the piece before."""
+        last, self._worn = self._worn, look
+        self._apply_equation(look.equation)
+        if last is None or last.push != look.push:
+            program.setUniformValue(self._u["u_depth_push"], *look.push)
+        if last is None or last.color != look.color:
+            program.setUniformValue(self._u["u_color"], *look.color)
+        # PySide's scalar setUniformValue overload wrote zero to these
+        # float uniforms on the Windows GL path. The direct GL call is
+        # needed for the texture toggle as well as dimming/selection.
+        known = dict(last.numbers) if last is not None else {}
+        for name, value in look.numbers:
+            if known.get(name) != value:
+                self.glUniform1f(self._u[name], value)
+        if look.picture and (last is None or last.picture != look.picture):
+            self._textures[look.picture].bind(0)
+
+    def _draw_one(self, program, b, part, alpha, ground_rgb,
+                  material=None, both_sides=False, look=None) -> int:
+        """One piece, or one run of pieces with the ``look`` they share."""
+        if look is None:
+            look = self._look(b, part, alpha, ground_rgb, both_sides)
+        if look is not self._worn:
+            self._wear(program, look)
         if b.kind == "tri":
             if not self._bind_pair(self._vbo, self._nbo):
                 return 0
             mode = GL_POINTS if self._mode == "points" else GL_TRIANGLES
             self.glDrawArrays(mode, b.start, b.count)
-            shine = (palette.reflection_pass(part, self._mode, ground_rgb)
-                     if "u_reflect" in slots else None)
-            if shine is not None:
+            if look.shine is not None:
                 # The second (reflection) context over the base pass, same
                 # vertices, same depth test, no depth write of its own.
-                facing, grazing, rgb = shine
-                program.setUniformValue(slots["u_vehicle_eye"],
+                facing, grazing, rgb, dimmed = look.shine
+                program.setUniformValue(self._u["u_vehicle_eye"],
                                         *palette.reflection_eye(part, self._camera.eye))
-                self.glUniform1f(slots["u_reflect"], 1.0)
-                program.setUniformValue(slots["u_reflect_alpha"], float(facing), float(grazing))
-                program.setUniformValue(slots["u_reflect_rgb"], *(float(c) for c in rgb))
-                self.glUniform1f(slots["u_dim"], 1.0 if dimmed else 0.0)
+                self.glUniform1f(self._u["u_reflect"], 1.0)
+                program.setUniformValue(self._u["u_reflect_alpha"], float(facing), float(grazing))
+                program.setUniformValue(self._u["u_reflect_rgb"], *(float(c) for c in rgb))
+                self.glUniform1f(self._u["u_dim"], 1.0 if dimmed else 0.0)
                 self.glDepthMask(False)
                 self.glDrawArrays(GL_TRIANGLES, b.start, b.count)
                 self.glDepthMask(getattr(self, "_depth_write", True))
-                self.glUniform1f(slots["u_reflect"], 0.0)
+                self.glUniform1f(self._u["u_reflect"], 0.0)
+                self._worn = None
             return b.count // 3
         if b.kind == "line":
             if not self._bind_pair(self._lbo, self._lnbo):
@@ -1364,7 +1540,7 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         # shader's ``u_flat`` path derives a normal from the view-space
         # derivative, which for a degenerate line is meaningless; feeding a
         # zero normal with ``u_flat`` off leaves only the ambient term, which
-        # is flat colour — exactly what a grid line should be.
+        # is flat color — exactly what a grid line should be.
         self.glUniform1f(self._u["u_flat"], 0.0)
         self.glUniform1f(self._u["u_selected"], 0.0)
         self.glUniform1f(self._u["u_use_tex"], 0.0)
@@ -1416,6 +1592,43 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         return QMatrix4x4(*_column_major_to_row(self._camera.view_matrix()))
 
     # -- picking -----------------------------------------------------------
+    def _under(self, x: float, y: float) -> set:
+        """The visible parts whose box a line from the eye through the pointer
+        meets, or passes within two pixels of. No other part can paint that
+        pixel, and a click drew all of a track to read it (0.4 s, 2026-12-25)."""
+        wide, high = max(1, self.width()), max(1, self.height())
+        camera = self._camera
+        right, up, ahead = camera.basis()
+        half = math.tan(camera.fov / 2.0) * (camera.distance if camera.ortho else 1.0)
+        across = (2.0 * x / wide - 1.0) * half * wide / high
+        rise = (1.0 - 2.0 * y / high) * half
+        aside = [right[k] * across + up[k] * rise for k in range(3)]
+        reach = 2.0 * half * 2.0 / high         # two pixels, one unit away
+        eye = camera.eye
+        if camera.ortho:
+            eye, line = [eye[k] + aside[k] for k in range(3)], ahead
+        else:
+            line = [ahead[k] + aside[k] for k in range(3)]
+        steps = [1.0 / c if abs(c) > 1e-12 else math.copysign(1e12, c) for c in line]
+        found = set()
+        for part in self._data.parts:
+            if part.index not in self._visible:
+                continue
+            lo, hi = part.lo, part.hi
+            slack = reach
+            if not camera.ortho:
+                slack *= max(0.0, sum((hi[k] if ahead[k] > 0 else lo[k]) * ahead[k]
+                                      - eye[k] * ahead[k] for k in range(3)))
+            near, far = -math.inf, math.inf
+            for k in range(3):
+                a = (lo[k] - slack - eye[k]) * steps[k]
+                b = (hi[k] + slack - eye[k]) * steps[k]
+                near, far = max(near, min(a, b)), min(far, max(a, b))
+            # Written so that a box that is not a number stays in.
+            if not (near > far or (far < 0.0 and not camera.ortho)):
+                found.add(part.index)
+        return found
+
     def pick(self, x: float, y: float) -> int | None:
         """Draw placement indices as colors off-screen and read one pixel."""
         data = self._data
@@ -1431,6 +1644,7 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
             self.width(), self.height(),
             QOpenGLFramebufferObject.Attachment.Depth)
         fbo.bind()
+        self._fed = None
         self.glViewport(0, 0, self.width(), self.height())
         self.glClearColor(0.0, 0.0, 0.0, 0.0)
         self.glDepthMask(True)
@@ -1443,16 +1657,18 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
         self._pick_program.setUniformValue(self._pu["u_mvp"], self._mvp())
         self._pick_program.setUniformValue(self._pu["u_model_view"],
                                            self._model_view())
-        parts = {p.index:p for p in data.parts}
-        materials = {m.name: m for m in data.materials}
+        self._keep_order()
+        parts, materials = self._order.parts, self._order.materials
+        under = self._under(x, y)
         ordered = getattr(self, "_native_depth_batches", None)
         if ordered is None:
             # The display's own rows and depth masks (palette.draw_rows): a
             # blended row that writes no depth on screen writes none here,
             # so a later surface painted over it on screen wins here too;
             # LEQUAL lets the later of two coplanar surfaces win, as on screen.
-            sequence = [(b, part, alpha, write, depth_pass) for _ph, b, part, alpha, write, depth_pass
-                        in palette.draw_rows(data, self._visible, self._camera.eye, materials)]
+            sequence = [row[1:6] for _phase, fixed, loose in self._order.phases(
+                            self._visible, self._camera.eye)
+                        for row in fixed + loose if row[1].part in under]
         else:
             sequence = [(b, parts.get(b.part), palette.part_opacity(parts.get(b.part)), None, False)
                         for b in ordered]
@@ -1475,7 +1691,7 @@ class GLView(QOpenGLWidget, QOpenGLFunctions):
                 self._pick_program.setUniformValue(self._pu["u_depth_push"], *palette.depth_push(part))
                 # The display's coverage: texture alpha, cutoff and opacity.
                 textured = b.has_uvs and self._samples_texture(b, part)
-                mode, cutoff = palette.draw_alpha(part, materials.get(b.material))
+                mode, cutoff = self._order.alpha_of(part, materials.get(b.material))
                 self.glUniform1f(self._pu["u_use_tex"], 1.0 if textured else 0.0)
                 self.glUniform1f(self._pu["u_alpha_mode"],
                                  1.0 if mode == "OPAQUE" else 2.0 if mode == "MASK" else 0.0)

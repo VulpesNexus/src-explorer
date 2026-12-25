@@ -511,7 +511,7 @@ class Member(object):
         #: byte range, else None. A member may open to *derived* bytes, in
         #: which case the resolver overrides `open` and this stays None.
         self.extent = extent
-        #: The codec's model object. Never serialised, never part of identity.
+        #: The codec's model object. Never serialized, never part of identity.
         self.obj = obj
 
     def __repr__(self):

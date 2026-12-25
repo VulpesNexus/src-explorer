@@ -42,6 +42,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox,
 from shiboken6 import isValid
 
 from ..adapter import extras as _extras
+from ..words import broken_words, counted
 from . import controls, palette
 
 #: The role of a track's inspection layers, as the shared role model names it.
@@ -245,6 +246,9 @@ class Viewport(QWidget):
         self._paint_choices = ()
         self._base_parts = ()
         self._camera = Camera()
+        #: The first look at a file of many vehicles, which is fitted to the
+        #: shape of the view and fitted again while nobody has moved it.
+        self._fitted = None
         #: The path the scene on screen came from, and the key its camera is
         #: remembered under. ``""`` until a caller names one, so a scene
         #: opened without a path -- a fixture, a synthetic case -- remembers
@@ -320,7 +324,7 @@ class Viewport(QWidget):
         self._lacks.setWordWrap(True)
         self._lacks.hide()
         lay.addWidget(self._lacks)
-        #: Said over a file of which the view shows one thing at a time.
+        #: Said over a file that holds many vehicles, or damaged ones.
         self._several = QLabel("")
         self._several.setWordWrap(True)
         self._several.setProperty("tone", "secondary")
@@ -380,11 +384,16 @@ class Viewport(QWidget):
                 (SHOW_HIDDEN, self.show_hidden),
                 (GRID, lambda: self._chk_grid.isEnabled()
                  and self._chk_grid.toggle()),
-                (OBJECT_LIST, self._toggle_object_list),
-                (FULL_SCREEN, self.toggle_full_screen)):
+                (OBJECT_LIST, self._toggle_object_list)):
             QShortcut(QKeySequence(key_for(label)), self._view,
                       activated=slot,
                       context=Qt.ShortcutContext.WidgetShortcut)
+        # F11 needs no click into the picture first: a page opened from the
+        # search or the tree leaves the keyboard there (2026-12-24). With two
+        # pictures side by side Qt calls the key ambiguous and names one.
+        full = QShortcut(QKeySequence(key_for(FULL_SCREEN)), self,
+                         activated=self.toggle_full_screen)
+        full.activatedAmbiguously.connect(self.toggle_full_screen)
 
         # Over the picture: full screen at the bottom right, as on a video,
         # and -- only while the bar is put away -- the way to bring it back.
@@ -417,6 +426,9 @@ class Viewport(QWidget):
         # The axes as the camera sees them, at the bottom left.
         self._gizmo = controls.Gizmo(self)
         self._gizmo.set_camera(self._camera)
+        # Which vehicle is which, in a file of many.
+        self._names = controls.NameTags(self, tokens)
+        self._names.hide()
         # What a view with nothing to draw says, in the middle of it.
         self._notice = controls.Notice(self)
         self._notice.action.clicked.connect(self._notice_pressed)
@@ -522,8 +534,11 @@ class Viewport(QWidget):
 
     #: The most of the view's height its bar takes before the switches of
     #: what is drawn go into *View options*. At 1024 × 700 and 150 % text the
-    #: bar was 139 px and the picture 99.
-    BAR_SHARE = 0.3
+    #: bar was 139 px and the picture 99. At 100 % the bar takes 0.41 of the
+    #: view on the common small screens, 1366 × 768 and 1024 × 768, and the
+    #: switches stay (0.3 until 2026-12-25, when a new scene was not measured
+    #: at all, and a folded switch counted as nothing).
+    BAR_SHARE = 0.5
 
     def _fold_switches(self) -> None:
         if not getattr(self, "_workbench_mode", False) or not self.isVisible():
@@ -560,7 +575,8 @@ class Viewport(QWidget):
     def set_tokens(self, tokens) -> None:
         """Recolor the retained diagnostics without replacing scene or camera."""
         self._tokens = tokens
-        for button in (*self._tools, self._btn_full, self._btn_controls):
+        for button in (*self._tools, self._btn_full, self._btn_controls,
+                       self._names):
             button.set_tokens(tokens)
         self._status.setStyleSheet("color: %s; font-size: %dpx;" % (tokens.text.secondary, tokens.type.caption.size))
         self._hint.setStyleSheet("color: %s; font-size: %dpx;" % (tokens.text.disabled, tokens.type.caption.size))
@@ -842,7 +858,6 @@ class Viewport(QWidget):
         what is isolated; and in came what they switched on. What the view
         starts without is each export's own to treat."""
         from ..adapter.tasks_export import LeftOut              # noqa: PLC0415
-        from ..words import counted                             # noqa: PLC0415
         if self._data is None:
             return LeftOut()
         visible = self._visible_parts()
@@ -882,7 +897,10 @@ class Viewport(QWidget):
         else:
             self._chk_isolate.setChecked(False)
             self.select(())
-            self.frame_all()
+            if getattr(self._data, "lineup", None):
+                self._move_camera(self._first_look())
+            else:
+                self.frame_all()
 
     def _role_bar(self) -> QHBoxLayout:
         """One switch per role **present in this file**, built per scene.
@@ -950,6 +968,7 @@ class Viewport(QWidget):
             box.toggled.connect(
                 lambda on, r=row: self._set_role(r.role, on))
             target = getattr(self, "_inline_roles", self._role_slot)
+            box.setProperty("folded", False)
             target.addWidget(box)
             self._role_boxes[row.role] = box
         # ``Mark detachable`` is the taxonomy's DIMMED state made switchable.
@@ -981,9 +1000,17 @@ class Viewport(QWidget):
         self._states[role] = (was if on and was in layers_mod.VISIBLE_STATES
                               else layers_mod.SHOWN if on
                               else layers_mod.HIDDEN)
-        if not on:
-            self._group_reveal.difference_update(
-                index for index, assigned in self._layers.part_role.items() if assigned == role)
+        mine = {index for index, assigned in self._layers.part_role.items()
+                if assigned == role}
+        # The far form of a car starts hidden as well as switched off, and its
+        # switch did nothing.
+        far = {part.index for part in getattr(self._data, "parts", ())
+               if part.distant and part.index in mine}
+        if on:
+            self._hidden_parts -= far
+        else:
+            self._hidden_parts |= far
+            self._group_reveal -= mine
         self._apply_visibility()
         self._build_tree()
         self._sync_tree_selection()
@@ -997,6 +1024,8 @@ class Viewport(QWidget):
             box.blockSignals(True)
             box.setChecked(True)
             box.blockSignals(False)
+        self._hidden_parts -= {part.index for part in getattr(
+            self._data, "parts", ()) if part.distant}
         self._apply_visibility()
         self._build_tree()
         self._sync_tree_selection()
@@ -1168,6 +1197,10 @@ class Viewport(QWidget):
                 self._move_camera(self._first_look())
         elif keep_view:
             self._view.set_camera(self._camera)
+        if data is not None and not data.empty and not keep_view:
+            # A car stands on the grid; through a whole track it draws lines
+            # across lakes and floors.
+            self._chk_grid.setChecked(not getattr(data, "start", ()))
         self._build_roles(preserve=keep_view)
         self._build_tree()
         self._build_groups()
@@ -1278,11 +1311,11 @@ class Viewport(QWidget):
         else:
             lo = list(data.lo)
             hi = list(data.hi)
-            # What starts hidden does not decide how far back to stand: a
-            # traffic library holds a hatchback and an airliner.
+            # What starts hidden does not decide how far back to stand.
             # The shadow of a Nintendo DS car reaches four times its height
             # into the ground, and the car opened as a small one near the top.
-            lead = [p for p in data.parts if not p.alternate and p.vertices]
+            lead = [p for p in data.parts
+                    if not p.alternate and p.vertices and not p.damaged]
             lead = [p for p in lead if p.role != "shadow"] or lead
             # Nor does what lies around a track: with the sky and the hills
             # drawn from the start, the road itself opened as a small patch in
@@ -1313,17 +1346,18 @@ class Viewport(QWidget):
     def _build_groups(self) -> None:
         self._group.blockSignals(True)
         self._group.clear()
-        # A file of vehicles draws one of them, and *All objects* stood over
-        # one car of 22 (2026-12-23).
+        # A file of vehicles says how many it has: *All objects* stood over
+        # them (2026-12-23).
         parts = getattr(self._data, "parts", ())
-        words = next((part.alternate[6:] for part in parts if (
-            getattr(part, "alternate", "") or "").startswith("other ")), "")
-        held = "%d %s" % (len({(part.label or "").partition("/")[0]
-                               for part in parts}), words)
-        self._group.addItem("One of %s" % held if words else "All objects", ())
-        self._several.setText("This file holds %s. Choose one in the list "
-                              "above to see it." % held if words else "")
-        self._several.setVisible(bool(words))
+        held = counted(len(self._stands()), "vehicle") \
+            if getattr(self._data, "lineup", None) else ""
+        self._group.addItem("All %s" % held if held else "All objects", ())
+        said = ["This file holds %s, shown side by side. Choose one in the "
+                "list above to see it alone." % held] if held else []
+        if getattr(self._data, "broken", 0):
+            said.append(broken_words(self._data.broken) + ".")
+        self._several.setText(" ".join(said))
+        self._several.setVisible(bool(said))
         object_groups = {}
         headings = {}
         for part in parts:
@@ -1651,6 +1685,7 @@ class Viewport(QWidget):
             volumes=self._layers.volumes_visible(self._states))
         self._apply_dimming()
         self._refresh_status()
+        self._name_what_is_seen(visible)
         # The mark on a selection is a tint, and over all there is to see it
         # only hides the colors.
         alone = self._isolate and self._isolated_parts <= self._selected
@@ -1762,6 +1797,7 @@ class Viewport(QWidget):
         self._view.set_camera(camera)
         if hasattr(self, "_gizmo"):
             self._gizmo.set_camera(camera)
+            self._names.set_camera(camera)
 
     def _offer_the_start(self, data) -> None:
         """*Start line* leads the list of views on a track that has one."""
@@ -1785,15 +1821,56 @@ class Viewport(QWidget):
             return self._camera.standing(*start, *self._bounds())
         if getattr(self._data, "home", ()):
             return self._overview()
+        stands = self._stands()
+        if len(stands) > 1:
+            self._fitted = self._camera.around(
+                [box for _name, *box in stands], self._aspect(), False)
+            return self._fitted
         return self._camera.frame(*self._bounds(), keep_orientation=False)
 
+    def _aspect(self) -> float:
+        return self._view.width() / max(1, self._view.height())
+
+    def _stands(self, among=None) -> list:
+        """``[(vehicle, lo, hi)]`` of a file of many: those with a part in
+        ``among``, or that the view opens with. Empty for any other file."""
+        data = self._data
+        if not getattr(data, "lineup", None):
+            return []
+        if among is None:
+            among = self._isolated_parts if self._isolate \
+                else self._layers.opening_parts(data)
+        boxes: dict = {}
+        for part in data.parts:
+            if part.index in among and part.vertices and part.vehicle \
+                    and not part.damaged:
+                lo, hi = boxes.setdefault(
+                    part.vehicle, (list(part.lo), list(part.hi)))
+                for k in range(3):
+                    lo[k] = min(lo[k], part.lo[k])
+                    hi[k] = max(hi[k], part.hi[k])
+        return [(name, tuple(lo), tuple(hi))
+                for name, (lo, hi) in boxes.items()]
+
+    def _name_what_is_seen(self, visible) -> None:
+        """The name over each vehicle, while more than one is to be seen and
+        the bar is not put away: the picture is then wanted bare."""
+        from ..adapter import tasks_layers                      # noqa: PLC0415
+        stands = self._stands(visible) if self._controls_shown else []
+        self._names.set_rows([(tasks_layers.vehicle_name(name), lo, hi)
+                              for name, lo, hi in stands]
+                             if len(stands) > 1 else [])
+
     def _overview(self) -> Camera:
-        return self._camera.over(*self._bounds(), self._view.width() / max(1, self._view.height()))
+        return self._camera.over(*self._bounds(), self._aspect())
 
     def frame_all(self) -> None:
         if self._data is None or self._data.empty:
             return
-        self._move_camera(self._camera.frame(*self._bounds()))
+        stands = [box for _name, *box in self._stands()]
+        self._move_camera(
+            self._camera.around(stands, self._aspect()) if len(stands) > 1
+            else self._camera.frame(*(stands[0] if stands else self._bounds())))
 
     def frame_selected(self) -> None:
         """Frame the selection, or **say why not**.
@@ -1815,6 +1892,11 @@ class Viewport(QWidget):
         if not chosen:
             self._say("Frame selected: what is selected has no vertices to "
                       "frame.")
+            return
+        chosen = [p for p in chosen if not p.damaged]
+        if not chosen:
+            self._say("Frame selected: what is selected reaches far beyond "
+                      "any model. The file is damaged there.")
             return
         lo = [min(p.lo[i] for p in chosen) for i in range(3)]
         hi = [max(p.hi[i] for p in chosen) for i in range(3)]
@@ -1876,6 +1958,7 @@ class Viewport(QWidget):
         """Put the bar away, or bring it back. Only the bar: the picture, the
         list, and the status line are what is being looked at."""
         self._controls_shown = bool(on)
+        self._name_what_is_seen(self._visible_parts())
         self.layout().itemAt(0).widget().setVisible(self._controls_shown)
         self._btn_controls.setVisible(not self._controls_shown)
         self._place_overlays()
@@ -1902,6 +1985,9 @@ class Viewport(QWidget):
         self._notice.move(
             corner.x() + max(0, (view.width() - self._notice.width()) // 2),
             corner.y() + max(0, (view.height() - self._notice.height()) // 2))
+        self._names.setGeometry(corner.x(), corner.y(), view.width(),
+                                view.height())
+        self._names.raise_()
         self._gizmo.raise_()
         self._notice.raise_()
         self._btn_full.raise_()
@@ -2085,6 +2171,13 @@ class Viewport(QWidget):
                 return
             # From the road, a face of the track is not where it was left.
             self._move_camera(self._camera.frame(*self._bounds()))
+        if len(self._stands()) > 1:
+            if name == "Home":
+                self._move_camera(self._first_look())
+                return
+            self._camera = self._camera.looking_at(name.lower())
+            self.frame_all()
+            return
         self._move_camera(self._camera.looking_at(name.lower()))
 
     # -- gestures ----------------------------------------------------------
@@ -2138,6 +2231,9 @@ class Viewport(QWidget):
                 return True
         if kind in (event.Type.Resize, event.Type.Move, event.Type.Show):
             self._update_details()
+            if kind == event.Type.Resize and not self._isolate \
+                    and self._camera == self._fitted:
+                self._move_camera(self._first_look())
             # After the layout has settled: the view's place in this widget
             # is not final until the row above it has wrapped.
             QTimer.singleShot(0, self._place_overlays)
@@ -2252,12 +2348,15 @@ class Viewport(QWidget):
                       whole_unit: bool = False) -> bool:
         """A click picks the one mesh under it; with Ctrl, that mesh's whole
         unit. (Until 2026-12-12 a click always took the unit, so a single
-        mesh of a track unit could only be reached through the list.)"""
+        mesh of a track unit could only be reached through the list.) Among
+        several vehicles it picks the vehicle, and its pieces once it is seen
+        alone."""
         part = self._view.pick(x, y)
         if part is None:
             self.select((), preserve_isolation=True)
             self.selectionChanged.emit(-1)
             return False
+        whole_unit = whole_unit or len(self._stands(self._visible_parts())) > 1
         parts = self._units_of({part}) if whole_unit else {part}
         self.select(parts, preserve_isolation=True)
         self.selectionChanged.emit(part)
@@ -2358,6 +2457,8 @@ class Viewport(QWidget):
                              and part.index in self._hidden_parts}):
             bits.append("%s hidden, choose one in the list of objects to "
                         "see it" % words)
+        if getattr(data, "broken", 0):
+            bits.append(broken_words(data.broken))
         if self._paint_choice is not None and not self._paint_choice.default:
             bits.append("in %s" % self._paint_choice.name)
         bits.append(self.sampling_note())
@@ -2395,6 +2496,8 @@ class Viewport(QWidget):
                              and part.index in self._hidden_parts}):
             bits.append("%s hidden; choose one in the list of objects to see "
                         "it" % words)
+        if getattr(data, "broken", 0):
+            bits.append(broken_words(data.broken))
         if self._paint_choice is not None and not self._paint_choice.default:
             bits.append("previewing %s" % self._paint_choice.name)
         sampled = self.sampling_note()

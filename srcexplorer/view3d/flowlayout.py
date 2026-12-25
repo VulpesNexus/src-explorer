@@ -77,7 +77,8 @@ class FlowLayout(QLayout):
         return self._place(QRect(0, 0, width, 0), measure=True)
 
     def unfolded_height(self, width: int) -> int:
-        """The height with the controls marked ``folded`` on the bar too."""
+        """The height with every control that can be folded away (its property
+        ``folded`` says yes or no) on the bar."""
         return self._place(QRect(0, 0, width, 0), measure=True, folded=True)
 
     def setGeometry(self, rect) -> None:                        # noqa: N802
@@ -118,10 +119,11 @@ class FlowLayout(QLayout):
                 for item, left, hint in row:
                     item.setGeometry(QRect(QPoint(left, y + (tallest - hint.height()) // 2), hint))
         for item in self._items:
-            if _hidden(item) and not (
-                    folded and item.widget().property("folded")):
-                continue
             hint = item.sizeHint()
+            if _hidden(item):
+                if not folded or item.widget().property("folded") is None:
+                    continue
+                hint = item.widget().sizeHint()     # the item's own is empty
             if tallest and x + hint.width() > area.right() + 1:
                 place_row()
                 row = []

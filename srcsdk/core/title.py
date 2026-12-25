@@ -897,8 +897,10 @@ PLATFORM_ROOTS = (
     ("Xbox 360", "default.xex"),
     ("GameCube", "boot.bin beside main.dol"),
     ("PSP", "PSP_GAME/SYSDIR/EBOOT.BIN beside UMD_DATA.BIN"),
-    ("Nintendo DS", "the cartridge's files with SRC's NDS_HEADER.json, or "
-                    "the header.bin and arm9.bin ndstool extracts"),
+    # The project's own folders have `NDS_HEADER_RECORD` instead, which
+    # nobody else can have, so the sentence leaves it out.
+    ("Nintendo DS", "the header.bin and arm9.bin that ndstool extracts; the "
+                    "cartridge image (.nds) opens as it is"),
 )
 
 

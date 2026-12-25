@@ -86,7 +86,7 @@ S_EXPORT = 0x1138
 #: Kind code -> name. **Every entry below 0x113C was confirmed by decoding the
 #: records in `B4Extern.pdb` and reading the strings back**, not from a
 #: remembered header, because two of the previous entries were wrong: `0x1136`
-#: was labelled `S_ENVBLOCK` and is `S_SECTION` (its records name `.rdata`,
+#: was labeled `S_ENVBLOCK` and is `S_SECTION` (its records name `.rdata`,
 #: `.pdata`, `.text`), and the game modules were reported as carrying
 #: `S_COMPILE3` when the record they carry is `S_COMPILE2` (0x1116). A wrong
 #: name in a histogram is worse than a hex code, so a kind stays hex until a

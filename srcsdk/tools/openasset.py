@@ -45,6 +45,7 @@ Layer 4, and consumes Layer 3 and below only.
 from __future__ import annotations
 
 import collections
+import copy
 import hashlib
 import os
 import threading
@@ -115,7 +116,7 @@ class OpenAsset(object):
         self.model = None
         self.report = None
         self.outline = None
-        self.previews = {}
+        self._previews, self._decoding = {}, threading.Lock()
         #: `core.videostream.Stream` per elementary stream this file holds --
         #: what *Export lossless stream* offers. Empty for everything that is
         #: not a video container, which is almost everything.
@@ -302,13 +303,7 @@ class OpenAsset(object):
         try:
             self._report("building previews for %s"
                          % os.path.basename(path))
-            self.previews = self.codec.previews(self.model, self.ctx) or {}
-            # Codecs own DS same-stem map composition for every consumer.
-            # Repeating it here used the retired ScreenResult.track API.
-            devlog.log(devlog.PREVIEW,
-                       "%s offers: %s" % (self.codec.name,
-                                          ", ".join(sorted(self.previews))
-                                          or "nothing"))
+            self._decode()
         except Exception as exc:
             devlog.exception(exc, "previewing %s" % os.path.basename(path))
             fault(exc, "preparing previews")
@@ -323,6 +318,52 @@ class OpenAsset(object):
         self._note_undecoded_previews()
         self._note_unsupported_content()
         self._note_partial_support()
+
+    def _decode(self):
+        self.previews = self.codec.previews(self.model, self.ctx) or {}
+        # Codecs own DS same-stem map composition for every consumer.
+        # Repeating it here used the retired ScreenResult.track API.
+        devlog.log(devlog.PREVIEW,
+                   "%s offers: %s" % (self.codec.name,
+                                      ", ".join(sorted(self.previews))
+                                      or "nothing"))
+
+    @property
+    def previews(self):
+        """What the file has to show: `{kind: scene, pictures, sounds}`. Read
+        again from the file's model where `let_go` gave it back, which takes
+        as long as it did the first time: not for a thread that draws."""
+        held = self._previews
+        if held is None:
+            with self._decoding:
+                held = self._previews
+                if held is None:
+                    # On a copy: the notes and the outline are said already.
+                    again = copy.copy(self)
+                    again.notes, again._previews = [], {}
+                    try:
+                        again._decode()
+                    except Exception as exc:            # noqa: BLE001
+                        devlog.exception(exc, "previewing %s again"
+                                         % os.path.basename(self.path))
+                    again._name_world_materials(self.path)
+                    held = self._previews = again._previews
+        return held
+
+    @previews.setter
+    def previews(self, made):
+        self._previews = made
+
+    def let_go(self):
+        """Give the decoded scene and pictures back until something asks for
+        them. An opened track of Burnout Revenge holds 180 to 390 MB of them
+        beside its 7 to 13 MB of file."""
+        if self.model is not None and self.codec is not None:
+            self._previews = None
+
+    @property
+    def gave_back(self):
+        return self._previews is None
 
     def _open_room(self, path):
         """Whether the empty file is the `STREAMED.DAT` of the room the menus
@@ -727,6 +768,8 @@ class OpenAsset(object):
         """
         v = self.verdict
         declared = self.declared_label
+        if self.codec is not None and self.codec.name in READ_WHOLE:
+            return self.codec.title
         if v is None or v.detected is None:
             return declared
         if not v.mismatched:
@@ -745,6 +788,11 @@ class OpenAsset(object):
             return ""
         passed, attempted = v.detected.confidence
         return "%d of %d checks" % (passed, attempted)
+
+#: Codecs that know a file by every record in it, where a probe of its first
+#: bytes knows nothing or errs. The symbol lists of three programs were called
+#: a movie (`B4Extern.pmf`, by its name) and a ghost recording (`B3DEBUG.MAP`).
+READ_WHOLE = ("binmap",)
 
 #: The platform a codec `Context` is given when **nothing** witnessed one --
 #: no probe answered for this content and no directory names a platform.

@@ -22,7 +22,8 @@ corpus):
     entry: u32 flags (bits 0-3) + sample count (bits 4-31), u32 mini
            format, u32 play offset, u32 play length, u32 loop start, u32
            loop end (XMA loop region: bit offsets and subframes); v34 adds
-           16 bytes, zero in the corpus
+           16 bytes, zero in the corpus. The region says where a sound would
+           repeat, not that it does: see `repeats`
     mini format (XACT 2 up to version 34): bit 0 codec (0 PCM, 1 XMA),
            bits 1-3 channels, bits 4-22 sample rate, bits 24-31 the
            block-align byte, bit 31 also the 16-bit flag
@@ -134,6 +135,21 @@ CLAIMS = (
 )
 
 
+def repeats(source):
+    """Whether the game repeats the sounds of the bank named `source`.
+
+    A bank cannot say. Its encoder gives every wave longer than two XMA frames
+    a loop region over its whole length, breaking glass and horns as well:
+    1,090 of the 1,107 waves in the `.xwb` banks of a retail disc, and the
+    other 17 are too short for one. The program decides sound by sound: every
+    caller of `CGtSoundVoiceManager::TriggerRealVoice` states it, and
+    `CGtSoundRealVoice::SetLooped` (0x8234C570 of the 2006-02-07 prototype)
+    turns it into an endless loop count or 0. `CB4SoundEngineModelLoop::Start`
+    asks for it, and it plays the engine banks, `.hwb`. Until 2026-12-24 every
+    sound was listed as looped, and exported with a loop."""
+    return str(source or "").lower().endswith(".hwb")
+
+
 class Wave(object):
     __slots__ = ("index", "record_offset", "info", "format", "play_offset",
                  "play_length", "loop_a", "loop_b", "extra", "name", "offset",
@@ -185,7 +201,10 @@ class Wave(object):
     def duration(self):
         return self.samples / float(self.sample_rate or 1)
 
-    # vgmstream's reading of the XMA loop region [community, unmeasured here]
+    # The XMA loop region as `CGtSoundRealVoice::SetupPacket` unpacks it for
+    # the voice (0x8234C160 of the 2006-02-07 prototype, the same code in every
+    # retail program): start bit, end bit << 4 | last quarter << 2 | quarters
+    # skipped less one [decoded 2026-12-24; vgmstream reads it alike].
     @property
     def loop_start_bit(self):
         return self.loop_a
@@ -195,7 +214,7 @@ class Wave(object):
         return self.loop_b >> 4
 
     def loop_frames(self):
-        """`(first sample, None)` when the entry marks a loop, else None.
+        """`(first sample, None)` when the entry has a loop region, else None.
 
         Every looped wave held repeats from its first or second XMA frame to
         its end, and the decoded length is the loop's (the seam is clean
@@ -436,9 +455,9 @@ class XwbX360Codec(Codec):
                         ("duration", preview.format_duration(w.duration)),
                         ("entry flags", w.flags),
                         ("offset", w.offset), ("length", w.play_length),
-                        ("loop start (bit, vgmstream's reading)",
+                        ("loop region, first bit",
                          w.loop_start_bit),
-                        ("loop end (bit, vgmstream's reading)",
+                        ("loop region, last bit",
                          w.loop_end_bit),
                         ("loop word", "0x%08X" % w.loop_b),
                         ("mini format", "0x%08X" % w.format)],
@@ -464,6 +483,7 @@ class XwbX360Codec(Codec):
     def previews(self, obj, ctx=None):
         source = ((ctx.source if ctx else "") or "").replace("\\", "/")
         stem = source.rsplit("/", 1)[-1] or obj.name or "bank"
+        looped = repeats(source)
         out = []
         for w in obj.waves:
             label = "%s — %s" % (stem, w.name or "wave %d" % w.index)
@@ -484,7 +504,7 @@ class XwbX360Codec(Codec):
                     channels=w.channels, frames=frames,
                     size=held, offset=w.offset, obj=w, cut=cut,
                     partial=bool(cut),
-                    loop=None if cut else w.loop_frames(),
+                    loop=w.loop_frames() if looped and not cut else None,
                     note="XMA packets wrapped in a RIFF built from the bank "
                          "entry's own rate and channel count"))
             elif w.tag == TAG_PCM:

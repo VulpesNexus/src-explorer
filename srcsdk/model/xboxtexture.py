@@ -212,8 +212,8 @@ def _encode_colour(px, punch, required_four=None):
     opaque = [p for p in px if not punch or p[3] >= 128]
     if not opaque:
         return struct.pack('<HHI', 0, 0, 0xFFFFFFFF)
-    # Endpoints: the two most distant colours of the block (exact for any
-    # block of at most two colours, up to RGB565 quantization).
+    # Endpoints: the two most distant colors of the block (exact for any
+    # block of at most two colors, up to RGB565 quantization).
     lo = hi = opaque[0]
     best = -1
     for i, a in enumerate(opaque):

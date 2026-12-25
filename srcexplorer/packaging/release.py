@@ -258,7 +258,8 @@ def readme() -> str:
     with open(os.path.join(ROOT, "srcexplorer", "packaging", "README.txt"),
               encoding="utf-8") as fh:
         text = fh.read()
-    return text.replace("{version}", version())
+    from srcsdk.core import version as version_mod
+    return text.replace("{version}", version_mod.explorer_version())
 
 
 def license_files() -> list[tuple[str, str]]:

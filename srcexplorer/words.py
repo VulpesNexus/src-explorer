@@ -190,6 +190,12 @@ def counted(n: int, singular: str, plural: str | None = None) -> str:
     return "%s %s" % (format(n, ","), _noun(n, singular, plural))
 
 
+def broken_words(count: int) -> str:
+    """Said of parts that reach where no model does (``PartRow.damaged``)."""
+    return "%s reach%s far beyond any model: the file is damaged there" % (
+        counted(count, "object"), "es" if count == 1 else "")
+
+
 _HEDGE = re.compile(r"\b([A-Za-z]+)\((s|es|ies)\)")
 #: The number a hedged noun agrees with: up to four words before it, inside
 #: the same clause.

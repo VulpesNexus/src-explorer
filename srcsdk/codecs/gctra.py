@@ -3,8 +3,13 @@
 The measured payload has 35 clumps and 109 atomics. The March 6, 2002
 prototype consumer and byte-identical prototype/GBOE/GBOP payloads ground this
 reader. Acquisitions are correlated; no frame/world/view, material/texture,
-renderer, runtime, or native-writing acceptance is implied. Unknown payloads
-are refused. Atomic parsing is separately available for bounded diagnostics.
+renderer, runtime, or native-writing acceptance is implied.
+
+A payload with other bytes, changed or damaged, is read piece by piece under
+the same bounds, and `damaged` names each piece that does not hold them. Until
+2026-12-25 it was refused whole: one changed byte of 1,994,736, and a player
+saw none of the 17 vehicles, where the PlayStation 2 file shows all of its own.
+What is not this structure is refused still, and nothing is ever written.
 
 The Explorer and the exporter do not draw from here. `codecs.b1traffic` reads
 the assembled vehicles of the same file, with their materials and textures, and
@@ -66,8 +71,13 @@ def topology(vertices):
         triangles.append(tri)
     return triangles, repeated, collinear
 
-def read_container(blob):
+def read_container(blob, damaged=None):
+    """The clumps and their atomics. With a list in `damaged`, up to half of
+    the clumps may be missing where their slot says, as in a file cut short,
+    and a broken chain ends where it breaks: each is added to the list as
+    `(slot, why)`. The base still has the light list of slot 0 as its witness."""
     if len(blob)<0x90: raise ValueError('short header')
+    spared=0 if damaged is None else 17
     pointers=struct.unpack_from('>36I',blob)
     # Self-linked empty light list at clump+16 independently constrains base.
     signature=struct.pack('>II',pointers[0]+16,pointers[0]+16)
@@ -76,8 +86,9 @@ def read_container(blob):
         off=at-16
         if off>=0 and blob[off]==2:
             base=pointers[0]-off
-            if all(0<=pointers[i]-base<=len(blob)-32 and
-                   blob[pointers[i]-base]==2 for i in CLUMP_SLOTS):
+            if sum(not (0<=pointers[i]-base<=len(blob)-32 and
+                        blob[pointers[i]-base]==2)
+                   for i in CLUMP_SLOTS)<=spared:
                 candidates.append(base)
         at=blob.find(signature,at+1)
     if len(set(candidates))!=1: raise ValueError('no unique clump relocation base')
@@ -88,21 +99,29 @@ def read_container(blob):
         return struct.unpack_from('>I',blob,off)[0]
     clumps=[]
     for slot in CLUMP_SLOTS:
-        ptr=pointers[slot]; head=ptr+8; link=u32(head); previous=head; seen=set(); atomics=[]
-        while link!=head:
-            if link in seen: raise ValueError('atomic list cycle')
-            seen.add(link)
-            if u32(link+4)!=previous: raise ValueError('atomic list backlink mismatch')
-            atomic=link-0x40; off=atomic-base
-            if not 0<=off<len(blob) or blob[off]!=1: raise ValueError('not an atomic')
-            atomics.append({'pointer':atomic,'offset':off})
-            previous=link;link=u32(link)
-        if u32(head+4)!=previous: raise ValueError('clump tail mismatch')
+        ptr=pointers[slot]; head=ptr+8; atomics=[]
+        try:
+            link=u32(head); previous=head; seen=set()
+            while link!=head:
+                if link in seen: raise ValueError('atomic list cycle')
+                seen.add(link)
+                if u32(link+4)!=previous: raise ValueError('atomic list backlink mismatch')
+                atomic=link-0x40; off=atomic-base
+                if not 0<=off<len(blob) or blob[off]!=1: raise ValueError('not an atomic')
+                atomics.append({'pointer':atomic,'offset':off})
+                previous=link;link=u32(link)
+            if u32(head+4)!=previous: raise ValueError('clump tail mismatch')
+        except ValueError as exc:
+            if damaged is None: raise
+            damaged.append((slot,str(exc)))
         clumps.append({'slot':slot,'pointer':ptr,'offset':ptr-base,'atomics':atomics})
-    if not 0<=pointers[1]-base<len(blob):raise ValueError('slot 1 outside file')
+    if not 0<=pointers[1]-base<len(blob):
+        if damaged is None: raise ValueError('slot 1 outside file')
+        damaged.append((1,'slot 1 outside file'))
     return {'base':base,'pointers':list(pointers),'clumps':clumps,
         'pairs':[[2+i,19+i] for i in range(17)],
-        'slot1':{'pointer':pointers[1],'offset':pointers[1]-base,'type_byte':blob[pointers[1]-base]}}
+        'slot1':{'pointer':pointers[1],'offset':pointers[1]-base,
+                 'type_byte':blob[pointers[1]-base] if 0<=pointers[1]-base<len(blob) else None}}
 
 def decode_atomic(blob, base, atomic):
     v = View(blob, base)
@@ -190,17 +209,31 @@ def decode_atomic(blob, base, atomic):
                 space='atomic-local; frame/world/view/material state is not decoded')
 
 def parse(blob):
-    """Return the exact measured traffic population; unknown payloads are refused."""
-    require(hashlib.sha256(blob).hexdigest() == PAYLOAD_SHA256,
-            "unmeasured GameCube traffic payload; local-geometry decoding is not certified")
-    container = read_container(blob)
+    """The measured traffic population, exactly; or what a payload with other
+    bytes still holds of it, with `damaged` as `[(slot, why)]`."""
+    digest = hashlib.sha256(blob).hexdigest()
+    measured, damaged = digest == PAYLOAD_SHA256, []
+    try:
+        container = read_container(blob, None if measured else damaged)
+    except (ValueError, struct.error) as exc:
+        if measured: raise
+        raise Unsupported("the table of this GameCube traffic file does not "
+                          "lead to its vehicles: %s" % exc)
     atomics = []
     for clump in container['clumps']:
         for ordinal, item in enumerate(clump['atomics']):
-            atomics.append(dict(slot=clump['slot'],ordinal=ordinal,
-                                local=decode_atomic(blob,container['base'],item['pointer'])))
-    require(len(container['clumps']) == 35 and len(atomics) == 109, 'measured population count')
-    return dict(container=container,atomics=atomics,payload_sha256=PAYLOAD_SHA256,
+            try:
+                local = decode_atomic(blob,container['base'],item['pointer'])
+            except (ValueError, struct.error) as exc:
+                if measured: raise
+                damaged.append((clump['slot'],str(exc)))
+                continue
+            atomics.append(dict(slot=clump['slot'],ordinal=ordinal,local=local))
+    if measured:
+        require(len(container['clumps']) == 35 and len(atomics) == 109, 'measured population count')
+    require(atomics, 'no shape of this GameCube traffic file can be read')
+    return dict(container=container,atomics=atomics,payload_sha256=digest,
+                measured=measured,damaged=damaged,
                 consumer_sha256=CONSUMER_SHA256,limitations=list(LIMITATIONS))
 
 
@@ -221,5 +254,6 @@ def summary(model):
     return dict(metrics=metrics,scope='atomic_local_only',writable=False,
                 material_acceptance=False,runtime_acceptance=False,
                 payload_sha256=model['payload_sha256'],consumer_sha256=model['consumer_sha256'],
-                acquisition_count=3,distinct_payload_count=1,independent_confirmation_count=None,
+                acquisition_count=3 if model.get('measured',True) else None,
+                distinct_payload_count=1,independent_confirmation_count=None,
                 limitations=list(LIMITATIONS))

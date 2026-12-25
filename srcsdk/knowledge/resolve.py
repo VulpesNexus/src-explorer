@@ -99,7 +99,7 @@ def _missing_why(name):
             "game's shared texture files." % name)
 
 
-def material_bindings(index, scene, base_path, limit=512, embedded=()):
+def material_bindings(index, scene, base_path, limit=512, embedded=None):
     """`[Binding]` for a scene's materials, in first-use order.
 
     The **semantic** answer to *"is this model textured?"*, and deliberately not
@@ -115,7 +115,9 @@ def material_bindings(index, scene, base_path, limit=512, embedded=()):
     ``embedded`` optionally supplies the opened asset's existing ImageTracks.
     Their exact material names take precedence over companion lookup. This
     neither reopens the asset nor decodes pixels again; a missing external
-    material remains independently unresolved.
+    material remains independently unresolved. Without it, the names nothing
+    beside the asset answers are looked for in the asset itself: an Xbox 360
+    vehicle holds its paint, and its relationships do not say so.
     """
     from ..model import export as export_mod
     if index is None:
@@ -139,7 +141,7 @@ def material_bindings(index, scene, base_path, limit=512, embedded=()):
         if not names:
             return []
     own = {str(getattr(t, "key", None) or t.label): t
-           for t in embedded if getattr(t, "key", None) or getattr(t, "label", "")}
+           for t in embedded or () if getattr(t, "key", None) or getattr(t, "label", "")}
     settled = dict(getattr(scene, "material_states", None) or {})
     settled.update((n, UNTEXTURED) for n in names if _picture_of(n) is None)
     # The collision readers name a kind of surface. No folder has to be
@@ -158,6 +160,12 @@ def material_bindings(index, scene, base_path, limit=512, embedded=()):
     outstanding = [n for n in outstanding if n not in joined]
     if outstanding:
         tracks.update(texture_images(index, outstanding, base_path, limit=limit))
+        if embedded is None and any(n not in tracks for n in outstanding):
+            for t in _tracks(base_path):
+                name = str(getattr(t, "key", None) or getattr(t, "label", ""))
+                if name in outstanding and name not in tracks:
+                    tracks[name] = t
+                    dictionary_holders[name] = _basename(base_path)
     # **Then the whole build, for the names the file's own folder could not
     # answer.** `texture_images` looks beside the asset, which is right for a
     # car's own skin and wrong for every shared dictionary: `DATA/GLOBAL.TXD`

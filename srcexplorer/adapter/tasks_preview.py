@@ -973,7 +973,7 @@ def drawn_scene(scene, textures: dict, tint=None, shown=None,
     from srcsdk.model import mesh as mesh_mod                  # noqa: PLC0415
     out = mesh_mod.Scene(scene.name)
     out.material_alpha = dict(getattr(scene, "material_alpha", None) or {})
-    for name in ("material_wrap", "environment"):
+    for name in ("material_wrap", "environment", "lineup"):
         if hasattr(scene, name):
             setattr(out, name, getattr(scene, name))
     out.meshes = list(scene.meshes)

@@ -3,41 +3,51 @@
 An approach, an impact, and a reset, over and over. Native QProgressBar
 retains range, value, and accessibility state; only its painting changes.
 
-The two cars are drawn here (:func:`drawn_car`), in the theme's colors. A
-local build may hold the game's own sprites under ``theme/icons/loading``;
-they may not be redistributed, so a release never has them and shows these.
+The two cars are drawn here (:func:`drawn_car`), in the steel blue of the
+loading bar of Burnout 3, on the dark and the light theme alike. They are the
+same for everyone: until 2026-12-25 a local build showed the game's own
+pictures, which may not be redistributed, and a release showed other cars.
 """
 from __future__ import annotations
 
-from pathlib import Path
 import time
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, QTimer, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QProgressBar
 
-
-def _sprite(name):
-    image = QImage(str(Path(__file__).resolve().parents[2] / "theme" / "icons" / "loading" / name))
-    if image.isNull():
-        return image
-    visible = [(x, y) for y in range(image.height()) for x in range(image.width())
-               if image.pixelColor(x, y).alpha()]
-    if visible:
-        xs, ys = zip(*visible)
-        image = image.copy(min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
-    return image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-
-
-#: The outline of a low coupe facing right, in a 104 x 40 box: start point,
-#: then lines (two numbers) and curves (four: control point, end point).
-_WHOLE = ((4, 30), (4, 21, 12, 19), (28, 17), (40, 5, 54, 5), (66, 5, 78, 17),
-          (96, 20, 100, 24), (101, 30), (4, 30))
-#: The same car with its nose driven in: bonnet folded up, front shortened.
-_CRUMPLED = ((4, 28), (5, 19, 13, 17), (29, 16), (41, 5, 54, 6), (64, 7, 72, 17),
-             (76, 9), (83, 17), (86, 12), (90, 24), (88, 31), (4, 30))
-_CAR_BOX = (104, 40)
-_CAR_SCALE = 1
+_BODY, _LIGHT, _SHADE = "#3a8bb0", "#9ad3e8", "#1c5470"
+_GLASS, _TIRE, _LAMP = "#0b222e", "#0a1a22", "#e6f8ff"
+#: A low race car with a rear wing, facing right, in a 128 x 44 box: the color
+#: and the outline of each piece, from the back to the front. An outline is a
+#: start point, then lines (two numbers) and curves (four: control, end).
+_CAR = (
+    (_SHADE, ((8, 9), (13, 9), (17, 17), (11, 17))),
+    (_LIGHT, ((0, 6), (22, 4), (24, 8), (1, 11))),
+    (_BODY, ((2, 30), (1, 19, 7, 17), (26, 16), (36, 15), (48, 6, 62, 5),
+             (80, 5, 96, 16), (118, 18, 125, 26), (127, 31), (125, 35), (3, 35))),
+    (_SHADE, ((2, 29), (127, 29), (125, 35), (3, 35))),
+    (_LIGHT, ((8, 18), (28, 17), (96, 17), (112, 19), (119, 23), (94, 21),
+              (30, 21), (8, 21))),
+    (_GLASS, ((41, 15), (50, 8, 60, 8), (60, 15))),
+    (_GLASS, ((64, 8), (78, 8, 90, 15), (64, 15))),
+    (_GLASS, ((38, 20), (50, 20), (46, 28), (36, 28))),
+    (_GLASS, ((92, 20), (106, 21), (104, 24), (90, 23))),
+    (_LAMP, ((113, 20), (120, 23), (123, 27), (115, 25))))
+_WHEELS = ((24, 33), (102, 33))
+_DOOR_LINE = (_LIGHT, ((53, 22), (84, 22), (83, 24), (52, 24)))
+#: The wreck: the tail and the nose, each cut out of the car along the break,
+#: then moved and turned; the door, swung up; and three pieces that fly.
+_TAIL = (((-4, -2), (60, -2), (52, 8), (63, 15), (50, 24), (58, 44), (-4, 44)),
+         (22, 2), 38)
+_NOSE = (((58, -2), (132, -2), (132, 46), (54, 46), (63, 34), (53, 25),
+          (66, 16), (56, 7)), (1, 32), 3)
+_DOOR = ((56, 36), -66, (
+    (_LIGHT, ((0, 0), (30, -3), (33, 5), (3, 10))),
+    (_GLASS, ((14, 0), (27, -1), (29, 4), (16, 5)))))
+_PIECES = ((_LIGHT, ((82, 26), (87, 17), (90, 27))),
+           (_BODY, ((94, 30), (101, 22), (101, 31))),
+           (_BODY, ((57, 71), (65, 65), (68, 73))))
 
 
 def _outline(points) -> QPainterPath:
@@ -51,39 +61,46 @@ def _outline(points) -> QPainterPath:
     return path
 
 
-def drawn_car(tokens, crumpled=False) -> QImage:
-    """An original car, whole or crumpled, in the theme's own colors."""
-    image = QImage(_CAR_BOX[0] * _CAR_SCALE, _CAR_BOX[1] * _CAR_SCALE,
+def _fill(painter, shapes) -> None:
+    for color, points in shapes:
+        painter.setBrush(QColor(color))
+        painter.drawPath(_outline(points))
+
+
+def _paint_car(painter) -> None:
+    _fill(painter, _CAR)
+    for x, y in _WHEELS:
+        for color, radius in ((_TIRE, 9.5), (_BODY, 5.2), (_LIGHT, 2.3)):
+            painter.setBrush(QColor(color))
+            painter.drawEllipse(QPointF(x, y), radius, radius)
+
+
+def drawn_car(crumpled=False) -> QImage:
+    """An original car, whole or broken in two."""
+    image = QImage(*((134, 81) if crumpled else (128, 44)),
                    QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
-    body = QColor(tokens.accent.base)
-    dark = QColor(tokens.text.primary)
-    window = QColor(tokens.surface.window)
     painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.scale(_CAR_SCALE, _CAR_SCALE)
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(body)
-    painter.drawPath(_outline(_CRUMPLED if crumpled else _WHOLE))
-    painter.setBrush(window)
-    painter.drawPath(_outline(((34, 17), (43, 9, 52, 9), (52, 17), (34, 17))))
-    if crumpled:
-        # The windscreen is gone and its pillar leans; the nose throws sparks.
-        painter.drawPath(_outline(((56, 9), (62, 11), (66, 17), (56, 17), (56, 9))))
-        painter.setPen(QPen(body, 2.6, Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap))
-        for a, b in (((93, 14), (98, 8)), ((95, 21), (103, 19)), ((93, 29), (100, 33))):
-            painter.drawLine(QPointF(*a), QPointF(*b))
-        painter.setPen(Qt.PenStyle.NoPen)
+    if not crumpled:
+        _paint_car(painter)
+        _fill(painter, (_DOOR_LINE,))
     else:
-        painter.drawPath(_outline(((56, 9), (64, 9, 72, 17), (56, 17), (56, 9))))
-    for x, y in ((24, 31), (78 if crumpled else 82, 32 if crumpled else 31)):
-        painter.setBrush(window)
-        painter.drawEllipse(QPointF(x, y), 9, 9)
-        painter.setBrush(dark)
-        painter.drawEllipse(QPointF(x, y), 7, 7)
-        painter.setBrush(window)
-        painter.drawEllipse(QPointF(x, y), 2.6, 2.6)
+        at, turn, shapes = _DOOR
+        painter.save()
+        painter.translate(*at)
+        painter.rotate(turn)
+        _fill(painter, shapes)
+        painter.restore()
+        for cut, at, turn in (_TAIL, _NOSE):
+            painter.save()
+            painter.translate(*at)
+            painter.rotate(turn)
+            painter.setClipPath(_outline(cut))
+            _paint_car(painter)
+            painter.restore()
+        _fill(painter, _PIECES)
     painter.end()
     return image
 
@@ -99,7 +116,7 @@ class BurnoutProgressBar(QProgressBar):
     def __init__(self, tokens, parent=None):
         super().__init__(parent)
         self.tokens = tokens
-        self._load_cars()
+        self._car, self._crash = drawn_car(), drawn_car(crumpled=True)
         self._stage, self._travel, self._stage_time = "drive", 0.0, 0.0
         self._last_tick = time.monotonic()
         self._timer = QTimer(self)
@@ -124,15 +141,8 @@ class BurnoutProgressBar(QProgressBar):
         self._display_text, self._display_elapsed = text, elapsed
         self.update()
 
-    def _load_cars(self):
-        car, crash = _sprite("loadCAR2.png"), _sprite("loadCAR1.png")
-        held = not car.isNull() and not crash.isNull()
-        self._car = car if held else drawn_car(self.tokens)
-        self._crash = crash if held else drawn_car(self.tokens, crumpled=True)
-
     def set_tokens(self, tokens):
         self.tokens = tokens
-        self._load_cars()
         self._sync_motion()
         self.update()
 

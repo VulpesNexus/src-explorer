@@ -25,6 +25,14 @@ py -3.14 -m venv .venv
 
 The first command writes the program, and the second adds the licenses, the notices, and FFmpeg, checks the result, and writes the archives and their SHA-256 digests.
 
+## The icon
+
+```
+.venv\Scripts\python -m srcexplorer.theme.appicon drawing.png --small drawing-small.png
+```
+
+This writes *srcexplorer/theme/app-icon/SRC-Explorer.ico*, which the program file, the window, and the taskbar use. A drawing that is not square stands in the middle. An SVG works too, but look at the result: Qt draws only a part of what SVG can hold. `--small`, a simpler drawing for 16 to 40 pixels, can be left out.
+
 ## Replacing Qt or FFmpeg
 
 Qt, Qt for Python, and the FFmpeg libraries Qt Multimedia uses are ordinary DLLs in *_internal/PySide6*, and *tools/ffmpeg/ffmpeg.exe* is an ordinary program. Each can be replaced with your own compatible build.

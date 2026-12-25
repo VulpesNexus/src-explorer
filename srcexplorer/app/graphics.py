@@ -18,7 +18,17 @@ MESA = {"MESA_GL_VERSION_OVERRIDE": "3.3", "MESA_GLSL_VERSION_OVERRIDE": "330"}
 
 
 def application(arguments: list[str]):
-    """The one ``QApplication``, on an OpenGL that can draw the 3D view.
+    """The one ``QApplication``, with the program's icon on its windows."""
+    from ..theme import appicon                                # noqa: PLC0415
+    app = _application(arguments)
+    icon = appicon.window_icon()
+    if icon is not None:
+        app.setWindowIcon(icon)
+    return app
+
+
+def _application(arguments: list[str]):
+    """The application on an OpenGL that can draw the 3D view.
 
     Qt turns to the processor by itself where Windows has no OpenGL 2. A
     driver between that and 3.3 it takes, and the view could not use it: so

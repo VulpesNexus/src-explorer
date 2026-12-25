@@ -22,8 +22,9 @@ GC `fst.bin`       5       root entry is a directory whose count covers the
 GC `apploader.img` 5       `0x20 + size + trailer == file size`; date text
 Xbox `.xbx`        10      moved to `codecs.xbx` (2026-10-23), which reads,
                            rebuilds and edits it; re-exported here
-X360 `PIRS`        7       `bin.stfs` reads the header; content size and
-                           version stated
+X360 `PIRS`,       58      `bin.stfs` reads the header and lists the files;
+`LIVE`                     every block of every file has the SHA-1 the
+                           package states for it
 PE `.pe`           1       `bin.pe` reads it; sections inside the file
 MSF `.pdb`         1       `bin.msf`: page size x page count == file size
 zero-filled        5       every byte is 0 (PSP `BOOT.BIN` / `EBOOT.BIN`
@@ -392,6 +393,21 @@ from .xbx import D3DFMT, XPR0, Xpr, XprCodec, parse_xpr  # noqa: F401,E402
 
 
 # ------------------------------------------------------------ STFS ----
+class XboxPackage(stfs_mod.Package):
+    """The header of a package, with the files it holds."""
+
+    files, damage, blob = (), "", b""
+
+    def path(self, entry):
+        """The file's name with its folders in front."""
+        parts, seen = [entry.name], set()
+        while 0 <= entry.parent < len(self.files) and entry.parent not in seen:
+            seen.add(entry.parent)
+            entry = self.files[entry.parent]
+            parts.insert(0, entry.name)
+        return "/".join(parts)
+
+
 @register
 class StfsCodec(Codec):
     name = "stfs"
@@ -406,13 +422,22 @@ class StfsCodec(Codec):
         return None
 
     def parse(self, blob, ctx=None):
-        return stfs_mod.parse(bytes(blob))
+        blob = bytes(blob)
+        out = XboxPackage(*stfs_mod.parse(blob))
+        out.blob = blob
+        try:
+            out.files = tuple(stfs_mod.files(blob))
+        except (ValueError, IndexError, struct.error) as exc:
+            out.damage = str(exc)
+        return out
 
     def validate(self, obj, ctx=None):
         c = Checker(self.name)
         c.count("bytes", obj.size)
-        c.note("PAYLOAD", "the package's file table and payload are not "
-               "walked; the header is read")
+        c.count("files", len(obj.files))
+        c.warn(not obj.damage, "FILE_LIST",
+               "the list of files in this package cannot be read: %s"
+               % obj.damage)
         return c.done()
 
     def spans(self, obj, blob, ctx=None):
@@ -423,7 +448,7 @@ class StfsCodec(Codec):
     def outline(self, obj, ctx=None):
         v = lambda x: "%d.%d.%d.%d" % (x >> 28, (x >> 24) & 15,  # noqa: E731
                                        (x >> 8) & 0xFFFF, x & 0xFF)
-        return OutlineNode(
+        root = OutlineNode(
             "Xbox 360 package (%s)" % obj.magic.strip(),
             kind=outline.CONTAINER, offset=0, size=obj.size,
             grade=provenance.OBS,
@@ -439,6 +464,29 @@ class StfsCodec(Codec):
                     ("title name", obj.title_name),
                     ("payload offset", "0x%X" % obj.payload_offset)],
             obj=obj)
+        for entry in obj.files:
+            root.add(OutlineNode(
+                obj.path(entry), kind=outline.FILE, size=entry.size,
+                grade=provenance.OBS,
+                detail="a folder" if entry.folder else
+                "%d bytes, from block %d" % (entry.size, entry.block)))
+        return root
+
+    def members(self, obj, ctx=None):
+        return [locator_mod.Member(obj.path(entry), label=entry.name,
+                                   kind=outline.FILE,
+                                   opens=entry.size > 0, size=entry.size,
+                                   obj=entry)
+                for entry in obj.files if not entry.folder]
+
+    def member_source(self, obj, source, member, ctx=None):
+        if member is None or member.obj is None:
+            return None
+        try:
+            data = stfs_mod.read_file(obj.blob, member.obj)
+        except (ValueError, IndexError, struct.error):
+            return None
+        return locator_mod.BytesSource(data, derived_from=source)
 
 
 # -------------------------------------------------------------- PE ----

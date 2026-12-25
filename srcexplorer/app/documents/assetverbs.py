@@ -322,8 +322,9 @@ class ModelExports(Exports):
                  lambda a, folder, surface, paint, _brighten, left:
                  tasks_export.mesh(a, folder, surface, False, paint, left)),
                 ("Export textures…", address, "textures", "texture",
-                 lambda a, folder, _surface, _paint, _brighten, _left:
-                 tasks_export.textures(a, folder, levels=ctx.advanced))]
+                 lambda a, folder, _surface, _paint, _brighten, left:
+                 tasks_export.textures(a, folder, levels=ctx.advanced,
+                                       left=left))]
         self.buttons = []
         for label, address, what, icon, write in rows:
             verb = ctx.verb(label, lambda w=write, a=address, k=what:
@@ -485,8 +486,9 @@ class VerbSection(Exports):
                                     [offer.world], outdir, surface,
                                     ctx.advanced), "textures", reports=True)
             return
+        left = self._left_out()
         self._to_folder(lambda a, folder: tasks_export.textures(
-            a, folder, levels=ctx.advanced), "textures")
+            a, folder, levels=ctx.advanced, left=left), "textures")
 
     # -- the font export (2026-11-15) ----------------------------------------
     def _font_buttons(self) -> list[QWidget]:

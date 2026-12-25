@@ -333,6 +333,7 @@ class Enrichment:
 
     locator: str
     facets_added: tuple[str, ...]
+    #: The other files of its car or its track (``tasks_entities.companions``).
     relations: int
     materials: tuple[MaterialBinding, ...]
     explanation: bool

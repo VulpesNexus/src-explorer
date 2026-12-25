@@ -46,7 +46,7 @@ from . import rcxbody
 #: The largest retail body shadow (SPORTCS, 890 triangles). A derived shadow
 #: is clustered until it fits; the clustering is coarsened, never truncated.
 TRIANGLE_BUDGET = 890
-#: The first clustering cell a derived shadow tries, metres, and the factor
+#: The first clustering cell a derived shadow tries, meters, and the factor
 #: it grows by while the shadow is over budget.
 CLUSTER_START = 0.04
 CLUSTER_GROW = 1.25

@@ -100,6 +100,12 @@ def _blend(alpha1):
                 reads_texture_alpha=opacity is None)
 
 
+#: The pipelines of Burnout 2 whose microprogram computes the vertex alpha, and
+#: the least it writes (`worn_by`).
+SPECULAR_PIPELINES = ("PRELIT_SPECULAR", "PRELIT_SPECULAR_BFC")
+SPECULAR_LEAST_ALPHA = 4
+
+
 def worn_by(state, mesh):
     """`state` with the alpha the vertices of `mesh` carry, where its test
     reads it: Burnout 2 on PlayStation 2.
@@ -107,15 +113,22 @@ def worn_by(state, mesh):
     The GS tests `At * Af >> 7`. *Decoded*: a cut-out or a pane that states
     `> 0` has `Af` 4 on every vertex, as in Burnout 3
     (`gen2track.Material.alpha_cutoff`), so it keeps a texel from 32 of 128 up.
-    Surfaces of the specular shader have 128, those with no test 0. *Observed*
+    Surfaces with no test have 0. *Observed*
     in the running game: an authored chevron with `Af` 0 was not drawn, and with
     4, the only change, it was. Without this a tree whose clear part is stored
     as alpha 1 and not 0 stood in a black box (`FWY_ShrtBck`).
+
+    Surfaces of the specular pipelines store 128, and `Af` is not that: their
+    microprogram writes the strength of the highlight over it, and at least 4,
+    which `CStaticWorld::SetCurrentMaterial` hands it for them (0x24122C in
+    the prototype of 2002-08-05, 0x2535BC in retail NTSC-U).
     """
     from . import gsstate
     if state is None or state.test1 is None or not mesh.colors \
             or gsstate.alpha_cutoff(state.test1) is None:
         return state
+    if state.shader in SPECULAR_PIPELINES:
+        return replace(state, vertex_alpha=SPECULAR_LEAST_ALPHA)
     worn = {c[3] for c in mesh.colors if len(c) > 3}
     return replace(state, vertex_alpha=worn.pop()) if len(worn) == 1 else state
 

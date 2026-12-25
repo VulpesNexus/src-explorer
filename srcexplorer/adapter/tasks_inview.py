@@ -16,14 +16,16 @@ from __future__ import annotations
 
 from copy import copy
 from dataclasses import dataclass
+import math
 from typing import Any
 
-from ..words import counted, listed
+from ..words import broken_words, counted, listed
 from . import bootstrap, tasks_layers, tasks_scene, tasks_track_scene
 
 bootstrap.import_sdk()
 
 from srcsdk.knowledge import stillscene                    # noqa: E402
+from srcsdk.model import lineup                            # noqa: E402
 from srcsdk.model.mesh import DISTANT, IDENTITY            # noqa: E402
 
 #: What of a track is written apart, and hidden (:meth:`InView._apart`).
@@ -48,6 +50,7 @@ class Subject:
     materials: tuple
     rasters: dict
     paint: tasks_scene.PaintChoice | None = None
+    track: bool = False
 
 
 def read(asset: Any, content: Any = None, sidecars: bool = False,
@@ -56,7 +59,8 @@ def read(asset: Any, content: Any = None, sidecars: bool = False,
     ``sidecars`` joins a track's file with its companions, as the view does
     unless *Only this file* is on."""
     path = str(getattr(asset, "path", "") or "")
-    if tasks_track_scene.offer(path).supported:
+    is_track = tasks_track_scene.offer(path).supported
+    if is_track:
         track = tasks_track_scene.prepare(path, sidecars, surface,
                                           asset=asset, content=content)
         scene, data = track.scene, track.data
@@ -70,7 +74,7 @@ def read(asset: Any, content: Any = None, sidecars: bool = False,
         materials, rasters = tasks_scene.appearance_for(asset, content)
     choice = tasks_scene.choose_paint(tasks_scene.paints(asset), paint)
     data, rasters = tasks_scene.with_paint(data, rasters, choice)
-    return Subject(scene, data, materials, rasters, choice)
+    return Subject(scene, data, materials, rasters, choice, is_track)
 
 
 def sky_ground(scene: Any, view: "InView", rows: dict, rasters: dict) -> tuple:
@@ -93,7 +97,12 @@ def sky_ground(scene: Any, view: "InView", rows: dict, rasters: dict) -> tuple:
 
 def laid_out(scene: Any, view: "InView") -> tuple:
     """``(scene, how many far pieces were cut)``: the scene as it is written,
-    with each far piece that is shown out of the track's way."""
+    with each far piece that is shown out of the track's way, and the one
+    vehicle that was chosen of many back at its own origin."""
+    if view.vehicle:
+        scene = lineup.alone(scene, view.vehicle)
+    if view.data.broken or view.data.lineup:
+        scene = numbered(scene)
     placed = scene.placements()
     pieces = [i for i in sorted(view.shown)
               if view.parts[i].role in stillscene.LAID_ROLES
@@ -111,6 +120,33 @@ def laid_out(scene: Any, view: "InView") -> tuple:
         scene = copy(scene)
         scene.meshes = meshes
     return scene, laid
+
+
+def numbered(scene: Any) -> Any:
+    """``scene`` without the faces of which a corner is no number, as a damaged
+    file can have them. No view draws one, a .glb that holds one is opened by
+    no program, and an .obj says *nan*."""
+    def sound(values) -> bool:
+        return all(map(math.isfinite, values))
+    meshes = []
+    for mesh in scene.meshes:
+        bad = {i for i, v in enumerate(mesh.vertices) if not sound(v)}
+        if bad or not all(map(sound, mesh.normals)) \
+                or not all(sound(uv) for one in mesh.uvs for uv in one):
+            mesh = copy(mesh)
+            mesh.vertices = [(0.0, 0.0, 0.0) if i in bad else v
+                             for i, v in enumerate(mesh.vertices)]
+            mesh.normals = [v if sound(v) else (0.0, 0.0, 0.0)
+                            for v in mesh.normals]
+            mesh.uvs = [[uv if sound(uv) else (0.0, 0.0) for uv in one]
+                        for one in mesh.uvs]
+            mesh.triangles = [t for t in mesh.triangles
+                              if bad.isdisjoint(t[:3])]
+            mesh.segments = [s for s in mesh.segments if bad.isdisjoint(s)]
+        meshes.append(mesh)
+    scene = copy(scene)
+    scene.meshes = meshes
+    return scene
 
 
 def stilled(ground, laid: int) -> list[str]:
@@ -140,12 +176,32 @@ class InView:
             (*left.parts.items(), *left.added.items())) else None
         out, added = (self.left.parts, self.left.added) if self.left \
             else ({}, {})
-        self.parts = {i: part for i, part in every.items() if i not in out}
+        #: Placed by what is no number, in a damaged file: no view draws it.
+        self.nowhere = {i for i, part in every.items() if data.broken and
+                        not all(map(math.isfinite, part.object_transform))}
+        self.parts = {i: part for i, part in every.items()
+                      if i not in out and i not in self.nowhere}
         #: What is seen, and what is written hidden or not at all.
         self.shown = (self.layers.opening_parts(data) | set(added)) \
             & set(self.parts)
         self.apart = self._apart()
         self.shown -= set(self.apart)
+        #: The one vehicle that is shown of a file of many, or "".
+        self.vehicle = self._vehicle()
+
+    def _vehicle(self) -> str:
+        """A vehicle that was switched off is not in the file at all, not
+        even as its distant model in a hidden layer."""
+        if not self.data.lineup:
+            return ""
+        def of(indices):
+            return {part.vehicle for part in self.data.parts
+                    if part.index in indices}
+        seen = of(self.shown)
+        gone = of(self.layers.opening_parts(self.data)) - seen
+        self.parts = {i: part for i, part in self.parts.items()
+                      if part.vehicle not in gone}
+        return seen.pop() if len(seen) == 1 else ""
 
     def _apart(self) -> dict:
         """``{placement: layer}`` for what only an eye can place, unless the
@@ -185,6 +241,13 @@ class InView:
         words = list(self.left.said) if self.left else []
         off = [] if hides else self.hidden_words()
         out = []
+        broken = len(self.nowhere) + sum(self.parts[i].damaged
+                                         for i in self.shown)
+        if broken:
+            out.append(broken_words(broken) + ".")
+        if self.data.lineup and not self.vehicle:
+            out.append("The vehicles stand side by side, as in the view. The "
+                       "game's own file gives them no places.")
         if self.layers.alone:
             out.append("This file holds only %s." % listed(
                 ["%s: %s" % (name, about[:1].lower() + about[1:].rstrip("."))

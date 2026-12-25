@@ -9,7 +9,9 @@ additional UV set, tangent and blend palettes are not decoded here.
 
 What a mesh is drawn with (2026-12-23)
 --------------------------------------
-Read from the held prototype's own code (`B4Extern.pe` with its PDB names):
+Read from the held prototype's own code (`B4Extern.pe` with its PDB names).
+The six retail programs hold the same functions and constants, word for word
+(2026-12-24, `tools.x360rules`):
 
 * `CB4VehicleData::FixUp` relocates a table of 17 textures at header +104.
   `VEHICLE_TEXTURES` names each entry by what the shaders and the records' own

@@ -30,7 +30,7 @@ from ..core import decodecontrol, openable, preview
 from ..model import dslistgeometry, dsraces, dstrack
 from ..model import mesh as mesh_mod
 
-#: `scene`, `images` (`[ImageTrack]`, labelled by the materials the scene
+#: `scene`, `images` (`[ImageTrack]`, labeled by the materials the scene
 #: names), `races` (`[model.dsraces.Layout]`), `notes` (`{subject: sentence}`),
 #: `files` (the addresses that were read), and `name`.
 Track = collections.namedtuple("Track", "scene images races notes files name")

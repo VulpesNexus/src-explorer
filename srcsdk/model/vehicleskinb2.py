@@ -204,7 +204,7 @@ def write_rev_counter(blob, path, raster):
     return out, planned
 
 
-# ------------------------------------------------------------ quantisation
+# ------------------------------------------------------------ quantization
 
 def snap_alpha(a):
     """The nearest alpha the GS can store (0..128, read back doubled, 128 ->

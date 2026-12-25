@@ -22,6 +22,7 @@ from .. import addon
 from ..widgets import (button, caption, kv_table, secondary,
                        section_heading)
 from .assetverbs import ModelExports
+from ..nodes import vehicles_said
 from .base import DocumentContext, Page, size_text
 
 SHARED = "in the folder, not named for it"
@@ -88,8 +89,10 @@ def build_car(ctx: DocumentContext) -> QWidget:
     view = ctx.node.data
     game, game_path = _game_of(ctx)
     title = view.name or view.code
-    page = Page(title, ctx.tokens, subtitle="Car · %s · %s · %s" % (
-        view.code, counted(len(view.members), "file"), size_text(view.size)))
+    word = {"car": "Car", "rival": "Rival"}.get(view.kind, "Traffic")
+    page = Page(title, ctx.tokens, subtitle=" · ".join(dict.fromkeys((
+        word, view.code, counted(len(view.members), "file"),
+        size_text(view.size)))))
     model = model_member(view)
     race = model if model is not None and \
         model.path.upper().endswith(".RCX") else None
@@ -105,7 +108,8 @@ def build_car(ctx: DocumentContext) -> QWidget:
         address = member_address(game_path, model.path)
         more, notes = addon.current().car_actions(ctx, view, address) \
             if race is not None else ((), ())
-        verb = ctx.verb("Open the car model",
+        verb = ctx.verb("Open the car model" if view.kind == "car" else
+                        "Open the model",
                         lambda: ctx.show_in_source(address),
                         primary=not more and picture is None, icon="car")
         exports = ModelExports(ctx, [("", address)], track=False)
@@ -126,7 +130,8 @@ def build_car(ctx: DocumentContext) -> QWidget:
 
 
 def build_track(ctx: DocumentContext) -> QWidget:
-    from ...adapter.tasks_entities import member_address, world_member
+    from ...adapter.tasks_entities import (                    # noqa: PLC0415
+        member_address, way_word, world_member)
     view = ctx.node.data
     _game, game_path = _game_of(ctx)
     directions = view.directions
@@ -154,14 +159,14 @@ def build_track(ctx: DocumentContext) -> QWidget:
         for direction, address in worlds:
             verb = ctx.verb(
                 "Open the track" if len(worlds) == 1 else
-                "Open the track, %s" % direction.direction,
+                "Open the track, %s" % way_word(view, direction),
                 lambda p=address: ctx.show_in_source(p),
                 primary=not buttons and picture is None, icon="track")
             buttons.append(button(
                 verb.label, verb.run, icon_role=verb.icon, tokens=ctx.tokens,
                 variant="primary" if verb.primary else ""))
         exports = ModelExports(
-            ctx, [("" if len(worlds) == 1 else ", %s" % direction.direction,
+            ctx, [("" if len(worlds) == 1 else ", " + way_word(view, direction),
                    address) for direction, address in worlds], track=True)
         page.actions_row([*buttons, *exports.buttons])
         page.add(exports)
@@ -192,22 +197,28 @@ def build_track(ctx: DocumentContext) -> QWidget:
 
 
 def build_shelf(ctx: DocumentContext) -> QWidget:
-    kind, entities = ctx.node.data
-    noun = "vehicle" if kind == "car" else "track"
-    page = Page("Vehicles" if kind == "car" else "Tracks", ctx.tokens,
-                subtitle=counted(len(entities), noun))
-    page.add(caption(ctx.node.sentence))
+    kind, _entities = ctx.node.data
+    kind = "track" if kind == "track" else "car"
+    held = {id(node.data): node for node in ctx.node.walk()
+            if node.kind == kind}
+    views = [node.data for node in held.values()]
+    page = Page(ctx.node.display, ctx.tokens, subtitle=(
+        counted(len(views), "track") if kind == "track" else
+        vehicles_said(views) if ctx.node.data[0] == kind else
+        counted(len(views), "vehicle")))
+    if ctx.node.sentence:
+        page.add(caption(ctx.node.sentence))
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setHorizontalSpacing(ctx.tokens.spacing.lg)
     grid.setVerticalSpacing(ctx.tokens.spacing.xs)
     from ...adapter.tasks_entities import groups                # noqa: PLC0415
-    held = {id(child.data): child for child in ctx.node.children}
     listed = []
-    for title, views in groups(kind, [c.data for c in ctx.node.children]):
-        listed += [title] if title else []
-        listed += [held[id(view)] for view in views]
+    for title, members in groups(kind, views):
+        # The page of one group has the group's word for a title already.
+        listed += [title] if title and title != ctx.node.display else []
+        listed += [held[id(view)] for view in members]
     for row, child in enumerate(listed):
         if isinstance(child, str):
             grid.addWidget(section_heading(child), row, 0, 1, 3)

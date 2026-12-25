@@ -463,6 +463,12 @@ CONTROLS: tuple[Control, ...] = (
             "srcsdk.knowledge.entities.census",
             "navigation — opens that file's page",
             "test_entity_pages"),
+    Control("Open the model", "car",
+            "ASSET identity: the file that carries a vehicle of the traffic "
+            "or of a rival",
+            "srcsdk.knowledge.entities.census",
+            "navigation — opens that file's page",
+            "test_entity_pages", walked=False, driven_by="test_entity_pages"),
     Control("Open the track", "track · asset (a file of a track)",
             "ASSET identity: the world the track is drawn from",
             "srcsdk.knowledge.entities.census",

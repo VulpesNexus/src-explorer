@@ -793,7 +793,7 @@ NOTICES_DEST = "LICENSES/" + NOTICES
 #: interpreter that freezes the Explorer), each with the components it is. A
 #: library CPython's Windows build carries is its own component; a module that
 #: has a library built into it names both. Of that folder's 31 files,
-#: `python.cat` is a signature catalogue, not a binary, and one is left out
+#: `python.cat` is a signature catalog, not a binary, and one is left out
 #: on purpose: the time-zone module's extension, because the SDK may
 #: not import that module at all (`test_pythonfloor.TOO_NEW`), so a freeze
 #: that collects it has brought in something new, and the unnamed-binary
@@ -1508,12 +1508,6 @@ def build(name="RC0", internal=True, out=None, root=None, refresh=True,
                 "release claims. A file in a package that no component names "
                 "is a passenger the manifest cannot pin."
                 % ", ".join(unclaimed))
-    # Account for active local artwork without granting redistribution rights.
-    from .loadingartwork import inspect as inspect_loading_artwork
-    try:
-        runtime_artwork = inspect_loading_artwork(product, internal=internal)
-    except ValueError as exc:
-        raise RCRefused(str(exc)) from exc
     # Before a byte is copied: every third-party file the release would carry
     # has a row in the notices that ship with it, and every license text a
     # row names is in the release.
@@ -1677,7 +1671,6 @@ def build(name="RC0", internal=True, out=None, root=None, refresh=True,
         # bundle actually carries that a person may replace (RC-P10).
         "relinkable": [],
         "privacy_adjudications": privacy_adjudications,
-        "runtime_artwork": runtime_artwork,
         "certified": False,
         "certified_note":
             "An RC is the subject of certification, never evidence of it. "

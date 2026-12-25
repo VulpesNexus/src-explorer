@@ -31,7 +31,7 @@ from typing import Any, Callable, Iterable
 
 from .. import surface
 from ..kindnames import plain
-from ..words import counted
+from ..words import counted, listed
 
 # --- kinds ------------------------------------------------------------------
 
@@ -273,13 +273,29 @@ def game_node(source) -> Node:
 ENTITY_FAMILY = {CAR: "car", TRACK: "world"}
 
 
+#: What a shelf of vehicles says after its count of cars.
+APART = {"rival": "the rivals", "traffic": "the traffic"}
+
+
+def vehicles_said(views) -> str:
+    """*22 vehicles and the traffic*: the count is of the cars, because one
+    row of the traffic can stand for a file of many vehicles."""
+    kinds = {getattr(view, "kind", "") for view in views}
+    apart = [said for kind, said in APART.items() if kind in kinds]
+    cars = sum(getattr(view, "kind", "") not in APART for view in views)
+    return listed([counted(cars, "vehicle"), *apart])
+
+
 def shelf_node(game: Node, kind: str, entities, note: str,
-               unnamed: str = "") -> Node:
+               unnamed: str = "", others=(), titles=None) -> Node:
     """*Cars* or *Tracks* under a game: one row listing what the SDK
     groups. ``entities`` are the adapter's views; the shelf's children are
     built from them by :func:`entity_node`, already loaded, because the
     census that produced them has them all. ``note`` says where the names on
-    the rows come from, and ``unnamed`` what a row that has none shows."""
+    the rows come from, and ``unnamed`` what a row that has none shows.
+
+    ``others`` are the rivals and the traffic, each group a row of its own
+    after the cars, called by ``titles``; a group of one file is that file."""
     title = "Vehicles" if kind == CAR else "Tracks"
     # The caption is the row's second line in the tree, so it stays short;
     # the note is the pages' (``sentence``), where it has room.
@@ -300,13 +316,25 @@ def shelf_node(game: Node, kind: str, entities, note: str,
             "" if getattr(view, "name", "") else unnamed,
             getattr(view, "note", ""))))
         node.add(child)
+    for word, title in (titles or {}).items():
+        held = [view for view in others if view.kind == word]
+        group = node if len(held) < 2 else node.add(Node(
+            kind=SHELF, key="shelf:%s:%s" % (game.key, word), display=title,
+            detail="%d" % len(held), caption=counted(len(held), "vehicle"),
+            path=game.path, policy=WALKABLE, family=ENTITY_FAMILY[kind],
+            source_key=game.source_key, data=(word, tuple(held)),
+            loaded=True))
+        for view in held:
+            child = entity_node(view, group)
+            child.sentence = view.note
+            group.add(child)
     return node
 
 
 def entity_node(view, parent: Node) -> Node:
     """One car or track. The key is the SDK's scoped id, so a reverse and a
     forward track, or the same code in two builds, are never one row."""
-    kind = CAR if getattr(view, "kind", "") == "car" else TRACK
+    kind = CAR if getattr(view, "kind", "") in ("car", *APART) else TRACK
     name = getattr(view, "name", "") or ""
     code = getattr(view, "code", "")
     if kind == TRACK:

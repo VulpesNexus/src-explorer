@@ -664,7 +664,7 @@ TAG_PLACEMENT_WORST_RETAIL = 0.1013
 
 #: How far, in meters on any axis, an anchor must move from where its
 #: carrier had it before its skin is re-derived (RC24, audit F13). A
-#: carrier's float32 position that travelled through JSON comes back within
+#: carrier's float32 position that traveled through JSON comes back within
 #: 1e-7, so an adopted, unmoved anchor never crosses this; the smallest real
 #: edit a modeler makes in Blender is millimeters.
 TAG_MOVED = 1e-5
@@ -2737,7 +2737,7 @@ def _patch_header(out, donor, spec, e, lod_offsets, texture_at, tail_shift,
     #
     # The four cars it names are true as written — `MSCL/CAR1` declares 2.8802
     # against a derived 2.5319, `CAR2` 2.8402/2.4554, `CAR4` 2.5284/2.2956,
-    # `CAR10` 2.8334/2.6158 — and the generalisation from them is false. Its
+    # `CAR10` 2.8334/2.6158 — and the generalization from them is false. Its
     # other number does not reproduce either: the half-diagonal of
     # `MSCL/CAR1`'s own declared `mBBox` is **2.7089**, not the 2.688 cited.
     #

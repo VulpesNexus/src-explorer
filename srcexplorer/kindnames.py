@@ -270,7 +270,7 @@ PLAIN: dict[str, str] = {
     "PE image (Windows / Xbox 360 pre-XEX)": "Windows program",
     "Externalized assert table": "Debug messages",
     "Backup suffix -- not a format": "Backup copy",
-    "Extensionless Xbox 360 system update": "Console update (Xbox 360)",
+    "Extensionless Xbox 360 system update": "Xbox 360 package",
     "empty file": "Empty file",
     "high-entropy payload (compressed or encrypted)":
         "Compressed or encrypted data",

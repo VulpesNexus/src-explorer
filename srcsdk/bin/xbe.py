@@ -69,7 +69,7 @@ XBE_MAGIC = b"XBEH"
 #: The entry point at `0x128`, XOR-obfuscated. Which key yields an address
 #: inside the image names the kernel family the image was built for.
 #: Correction 2026-10-11 (external-recompilation harvest, lane b2-exec, C1/C2):
-#: 0xE682F45B / 0x46437DCD were labelled "chihiro" here; they are the Xbox Live
+#: 0xE682F45B / 0x46437DCD were labeled "chihiro" here; they are the Xbox Live
 #: *beta* kit keys (timftw21/burnout2-recompilation facts.json "beta"; ImHex
 #: xbeh.hexpat "beta"; idaxex xbe_keys.hpp kXbeXor*_XBLBeta). Sega Chihiro's
 #: keys are 0x40B5C16E / 0x2290059D (Cxbx-Reloaded Xbe.h XOR_EP/KT_CHIHIRO).

@@ -206,9 +206,15 @@ import sys
 #:                     folder or a disc image; every file down to its last
 #:                     byte. Burnout 1 cars are solid on all three consoles,
 #:                     and a PS2 car has the underside its game gives it.
+#:                     *Vehicles* lists the traffic after the cars.
 #:                     An exported track has solid wet roads and seas, and
 #:                     its far ground gives way to the road.
 EXPLORER_VERSION = "1.18.0"
+
+#: How finished that version is, in the word a person reads after the number, or
+#: `""` for a finished one. The number stays a number: file names, tags, and the
+#: checks that compare versions use `EXPLORER_VERSION` alone.
+EXPLORER_STAGE = "beta"
 
 #: The product name, spelled once. `core.captions.APP_CAPTION` is the *window*
 #: caption and happens to be the same string; they are separate facts (one is
@@ -240,10 +246,12 @@ def sdk_version():
 #: resource of a built `bpatcher/dist/BPatcher.exe`. Bump it in the same
 #: change as the project file.
 #:
-#: 2.0.1 since 2026-12-11 (`bpatcher/CHANGELOG.md`): the value database is
-#: held to its safe size. Superseded, kept as they were:
-#: `PATCHER_VERSION = "1.7.0"`, then `PATCHER_VERSION = "2.0.0"` (2026-10-23).
-PATCHER_VERSION = "2.0.1"
+#: 2.1.0 since 2026-12-23 (`bpatcher/CHANGELOG.md`): up to three added
+#: Burnout 2 courses. Superseded, kept as they were:
+#: `PATCHER_VERSION = "1.7.0"`, then `PATCHER_VERSION = "2.0.0"` (2026-10-23),
+#: then `PATCHER_VERSION = "2.0.1"` (2026-12-11, the value database held to
+#: its safe size).
+PATCHER_VERSION = "2.1.0"
 
 
 def _csproj_patcher_version():
@@ -331,7 +339,8 @@ def companions():
 
 
 def explorer_version():
-    return EXPLORER_VERSION
+    """The version as a person reads it: `1.18.0 beta`."""
+    return ("%s %s" % (EXPLORER_VERSION, EXPLORER_STAGE)).strip()
 
 
 #: Windows 11 still reports version 10.0; only its build number, 22000 and
@@ -414,7 +423,7 @@ def identity():
     host, machine = _host()
     ident = {
         "product": EXPLORER_NAME,
-        "explorer_version": EXPLORER_VERSION,
+        "explorer_version": explorer_version(),
         "sdk_version": sdk_version(),
         "python": platform.python_version(),
         "platform": host,

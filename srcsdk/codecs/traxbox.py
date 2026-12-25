@@ -99,7 +99,10 @@ def read(lib, offset, wheel=False):
         return None
     layout = "wheel24" if wheel else "car40"
     n = max(used) + 1
-    if at + n * xboxmesh.LAYOUTS[layout]["stride"] > len(blob):
+    # All 720 objects of both files that are held use every vertex up to the
+    # highest, so one that names more of them than it has corners is damaged.
+    # One wrong offset made 144 of those, with 940,000 vertices (2026-12-25).
+    if n > count or at + n * xboxmesh.LAYOUTS[layout]["stride"] > len(blob):
         return None
     return IndexedBlock(at, index_at, count, n, layout, colour, flag)
 
@@ -143,7 +146,7 @@ def blocks(lib, model, levels=(0,), include_flying=True, include_wheels=False):
             base = lib.offset_of(pointers[level]) if pointers[level] else None
             if base is None:
                 continue
-            for k in range(max(counts[level], 0)):
+            for k in tra.held(lib, kind, counts[level], base, OBJECT_SIZE):
                 transform = tra._placement(model, kind, k)
                 if transform is False:
                     continue

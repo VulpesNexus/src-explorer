@@ -142,7 +142,7 @@ def draws(lib, model, levels=(0,), include_flying=True, include_wheels=False):
                            model.num_wheels))
         for kind, pointer, count in groups:
             base = lib.offset_of(pointer)
-            for k in range(count if base is not None else 0):
+            for k in (tra.held(lib, kind, count) if base is not None else ()):
                 transform = tra._placement(model, kind, k)
                 if transform is False:
                     continue

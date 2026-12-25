@@ -566,7 +566,8 @@ def glb_bytes(scene, textures=None, source_name="", png_for=None,
     """A whole `Scene` as one binary glTF file.
 
     `overbright` states light above 1.0 a second time, as `ABOVE_ONE`, for the
-    add-on's materials (`blender.scenebuild._light_as_the_game`).
+    add-on's materials (`blender.scenebuild._light_as_the_game` and
+    `_light_past_one`).
 
     `textures` is `{material name: ImageTrack}` exactly as
     `model.export.write_bundle` takes, and `png_for(track)` encodes one — it
@@ -738,10 +739,14 @@ def glb_bytes(scene, textures=None, source_name="", png_for=None,
         key = (index, tuple(colour))
         if key not in tinted:
             source = meshes[index]
-            count = len(scene.meshes[index].vertices)
-            accessor = _colour(buf, [tuple(c * PS2_COLOUR_UNITY for c in colour)] * count)
+            worn = [tuple(c * PS2_COLOUR_UNITY for c in colour)] * len(
+                scene.meshes[index].vertices)
+            light = {"COLOR_0": _colour(buf, worn)}
+            above = _above_one(worn) if overbright else None
+            if above:
+                light[ABOVE_ONE] = _vec3(buf, above)
             meshes.append({"name": source["name"], "primitives": [
-                dict(p, attributes=dict(p["attributes"], COLOR_0=accessor))
+                dict(p, attributes=dict(p["attributes"], **light))
                 for p in source["primitives"]]})
             tinted[key] = len(meshes) - 1
         return tinted[key]
@@ -932,17 +937,26 @@ Surface.__new__.__defaults__ = (None, (1.0, 1.0, 1.0, 1.0), "OPAQUE", None,
 #: * `shade` — `{material name: (gain, base)}` for a prelit copy, else None:
 #:   how much brighter than the game's its texture was made, and the display
 #:   value of the texel to be right about. See `linear_shade`;
+#:   Both may be three values, one a channel.
 #: * `bright` — `{material name: ((gain, base, Surface), ...)}`: how the faces
 #:   are written that wear a brighter copy of the texture than `shade` says. A
 #:   vertex color cannot say more than 1.0, so the rest is in the texture;
 #: * `pick` — `(material name, Triangle) -> gain`, for those faces;
 #: * `lift` — how far it is raised along y, for a layer that shares a plane
 #:   with what it is drawn over. The node says so in its extras
-#:   (`RAISED`), so that it can be undone.
+#:   (`RAISED`), so that it can be undone;
+#: * `stand` —  `(where the group stands, the copy's matrix within it)` for a
+#:   vehicle of a file of many (`model.lineup`), else None: the vehicle moves as
+#:   one, and its pieces keep the places the file gives them;
+#: * `middle` — where the node of the mesh stands, for one whose vertices are
+#:   already where the world has them, else None. They are written from there,
+#:   so nothing is moved. Blender draws blended objects from the farthest
+#:   origin to the nearest.
 Look = collections.namedtuple("Look",
                               "name group part layer surfaces shade lift paint "
-                              "bright pick")
-Look.__new__.__defaults__ = ("", "", "", {}, None, 0.0, None, None, None)
+                              "bright pick stand middle")
+Look.__new__.__defaults__ = ("", "", "", {}, None, 0.0, None, None, None, None,
+                             None)
 
 
 #: The node extra that states a `Look.lift`.
@@ -961,6 +975,11 @@ def to_display(value):
     value = min(1.0, max(0.0, value))
     return (value * 12.92 if value <= 0.0031308
             else 1.055 * value ** (1 / 2.4) - 0.055)
+
+
+def _three(value):
+    """One value a channel, where one for all of them is allowed."""
+    return tuple(value) if isinstance(value, (tuple, list)) else (value,) * 3
 
 
 def linear_shade(shade, base):
@@ -1088,11 +1107,16 @@ def standalone_glb(scene, images, look, source_name="", hidden_name=None,
     # -- meshes, one per distinct (geometry, surfaces) -----------------------
     meshes, mesh_of, shared, colors, indices = [], {}, {}, {}, {}
 
-    def attributes(index, mesh, rise):
-        if (index, rise) not in shared:
+    def attributes(index, mesh, rise, middle):
+        if (index, rise, middle) not in shared:
             count = len(mesh.vertices)
             vertices = ([(v[0], v[1] + rise, v[2]) for v in mesh.vertices]
                         if rise else mesh.vertices)
+            if middle:
+                # From the float that is written without it: rounded twice, a
+                # corner made in a cut would be one step off.
+                vertices = [tuple(c - m for c, m in zip(v, middle))
+                            for v in _float32(vertices)]
             got = {"POSITION": _vec3(buf, _float32(vertices), bounds=True)}
             # A line or a point has no surface to light or to paint.
             unit = (_unit_normals(mesh.normals, count) if mesh.triangles
@@ -1102,8 +1126,8 @@ def standalone_glb(scene, images, look, source_name="", hidden_name=None,
             uvs = mesh.uvs[0] if mesh.uvs and mesh.triangles else []
             if uvs and len(uvs) == count:
                 got["TEXCOORD_0"] = _vec2(buf, uvs)
-            shared[index, rise] = got
-        return shared[index, rise]
+            shared[index, rise, middle] = got
+        return shared[index, rise, middle]
 
     def shaded(mesh, base_attributes, shade, paint):
         """The attributes plus `COLOR_0` for this material's texel.
@@ -1119,29 +1143,31 @@ def standalone_glb(scene, images, look, source_name="", hidden_name=None,
             return base_attributes
         key = (id(mesh), shade, paint if painted else None)
         if key not in colors:
-            gain, base = shade
-            unity = (1.0 if painted else float(mesh.color_unity)) * gain
+            unity = 1.0 if painted else float(mesh.color_unity)
+            each = [(unity * gain, base) for gain, base
+                    in zip(*(_three(part) for part in shade))]
             if painted:
-                one = [linear_shade(min(1.0, max(0.0, c / unity)), base)
-                       for c in paint]
+                one = [linear_shade(min(1.0, max(0.0, c / full)), base)
+                       for c, (full, base) in zip(paint, each)]
                 colors[key] = _vec3(buf, [one] * len(mesh.vertices))
                 return dict(base_attributes, COLOR_0=colors[key])
-            table = dict((value, linear_shade(
-                min(1.0, max(0.0, value / unity)), base))
-                for value in set(c for v in mesh.colors for c in v[:3]))
-            colors[key] = _vec3(buf, [[table[c] for c in v[:3]]
+            values = set(c for v in mesh.colors for c in v[:3])
+            r, g, b = (dict((value, linear_shade(
+                min(1.0, max(0.0, value / full)), base)) for value in values)
+                for full, base in each)
+            colors[key] = _vec3(buf, [(r[v[0]], g[v[1]], b[v[2]])
                                       for v in mesh.colors])
         return dict(base_attributes, COLOR_0=colors[key])
 
-    def gl_mesh(index, this, rise):
+    def gl_mesh(index, this, rise, middle):
         mesh = scene.meshes[index]
         count = len(mesh.vertices)
-        key = (index, rise, tuple(sorted(this.surfaces.items())),
+        key = (index, rise, middle, tuple(sorted(this.surfaces.items())),
                tuple(sorted((this.shade or {}).items())), this.paint,
                tuple(sorted((this.bright or {}).items())))
         if key in mesh_of:
             return mesh_of[key]
-        base = attributes(index, mesh, rise)
+        base = attributes(index, mesh, rise, middle)
         primitives = []
         order, groups = [], {}
         for t in mesh.triangles:
@@ -1152,8 +1178,10 @@ def standalone_glb(scene, images, look, source_name="", hidden_name=None,
                     and 0 <= slot < len(mesh.materials) else "")
             shade = (this.shade or {}).get(name)
             worn = shade, this.surfaces[name]
-            for gain, texel, surface in (this.bright or {}).get(name, ()):
-                if this.pick(name, t) == gain:
+            rows = (this.bright or {}).get(name, ())
+            picked = this.pick(name, t) if rows else None
+            for gain, texel, surface in rows:
+                if picked == gain:
                     worn = (gain, texel), surface
             if (name, worn) not in groups:
                 groups[name, worn] = []
@@ -1201,30 +1229,39 @@ def standalone_glb(scene, images, look, source_name="", hidden_name=None,
         if this is None or not 0 <= index < len(scene.meshes) \
                 or not scene.meshes[index].vertices:
             continue
+        if this.stand is not None:
+            matrix = this.stand[1]
         matrix = IDENTITY if matrix is None else tuple(matrix)
         # A copy with a place of its own is raised there. A mesh whose
         # vertices are already where the world has them is raised in them:
         # Blender draws blended objects in the order of their origins, and
         # the ones that share an origin in the order of the file, so an
         # origin moved by centimeters would send it to the front or the back.
+        # `Look.middle` is for a scene that is drawn by distance.
         rise = 0.0
         if this.lift and _is_identity(matrix):
             rise = this.lift
         elif this.lift:
             matrix = (matrix[:10] + (matrix[10] + this.lift,) + matrix[11:])
-        mesh = gl_mesh(index, this, rise)
+        moved = not _is_identity(matrix)
+        middle = None if moved else this.middle
+        mesh = gl_mesh(index, this, rise, middle)
         siblings = roots.setdefault(this.layer, [])
         if this.group:
             where = (this.layer, this.group)
             if where not in group_of:
                 group_of[where] = add({"name": this.group, "children": []},
                                       siblings)
+                if this.stand is not None and any(this.stand[0]):
+                    group_of[where]["translation"] = [
+                        float(v) for v in this.stand[0]]
             siblings = group_of[where]["children"]
         node = {"mesh": mesh, "name": this.name or scene.meshes[index].name}
+        if middle:
+            node["translation"] = [float(c) for c in middle]
         extras = dict(scene.mesh_extras_for(instance) or {})
         if this.lift:
             extras[RAISED] = this.lift
-        moved = not _is_identity(matrix)
         if this.part:
             where = (this.layer, this.group, this.part, matrix)
             if where not in part_of:

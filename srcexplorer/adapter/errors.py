@@ -129,6 +129,19 @@ class AdapterError(Exception):
                    backend_title=type(exc).__name__, user_word="failed")
 
     @classmethod
+    def own_fault(cls, exc: BaseException, doing: str, what: str = ""
+                  ) -> "AdapterError":
+        """``exc`` as it is when it says already what happened, or else as the
+        fault of SRC's own that an error nobody expected is: in full in the
+        log, and a sentence for the page."""
+        if isinstance(exc, cls):
+            return exc
+        from srcsdk.core import devlog, diagnostics             # noqa: PLC0415
+        devlog.exception(exc, "%s: %s" % (doing, what) if what else doing)
+        return cls.from_diagnosis(diagnostics.internal(exc, doing),
+                                  user_word="failed")
+
+    @classmethod
     def refusal(cls, title: str, cause: str, primary_action: str = "OK",
                 secondary_action: str = "", details: str = "",
                 user_word: str | None = None) -> "AdapterError":

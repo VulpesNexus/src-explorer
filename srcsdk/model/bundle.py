@@ -318,7 +318,7 @@ NO_SOURCE_REF_WHY = ("the exporter did not state which file this was "
                      "projected from, so the bundle names its build but not "
                      "its place in it")
 
-#: Which colour-decode convention produced the vertex colors in this bundle's
+#: Which color-decode convention produced the vertex colors in this bundle's
 #: geometry, as `model.ps2mesh.COLOUR_DECODE_CONVENTION` (2026-12-12).
 #:
 #: **A bundle states the colors a user starts from, and the return path joins

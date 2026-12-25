@@ -131,7 +131,11 @@ def _by_game(page, shell, name, games) -> None:
         rows = [n for n in game.walk() if n.kind in SUBJECT_KINDS[name]]
         heading = [section_heading(game.display)]
         if BROWSED[name] != "assets":
-            heading.append(caption(counted(len(rows), BROWSED[name][:-1])))
+            count = caption(nodes.vehicles_said([n.data for n in rows])
+                            if name == "Vehicle" else
+                            counted(len(rows), "track"))
+            count.setWordWrap(False)        # beside its heading, in one line
+            heading.append(count)
         page.gap()
         page.actions_row([*heading, _browse(shell, name, game)])
         if rows and drawn < SUBJECTS_MAX:
@@ -149,7 +153,7 @@ def _by_game(page, shell, name, games) -> None:
 
 #: How many buttons one list has, and how many a page draws before the games
 #: left are a heading and their *Browse*.
-SUBJECT_ROWS, SUBJECTS_MAX = 120, 480
+SUBJECT_ROWS, SUBJECTS_MAX = 160, 480
 
 
 def _grouped(page, shell, name, rows, subject_list="") -> None:

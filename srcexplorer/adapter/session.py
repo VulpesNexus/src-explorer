@@ -701,10 +701,8 @@ class Session:
         # place again.
         full = content.enrich()
         relations = full.relations()
-        try:
-            n = len(full.about())
-        except Exception:                                    # noqa: BLE001
-            n = 0
+        from . import tasks_entities                         # noqa: PLC0415
+        n = tasks_entities.companions(loc)
         explanation = full.has("explanation")
         materials: tuple[MaterialBinding, ...] = ()
         scene = a.scene
@@ -794,9 +792,11 @@ class Session:
                 a, loc, rebuild=author is not None))
         build, source_line, display = self._source_context(loc, file_name)
         from . import tasks_entities
-        from .tasks_members import navigation_members
+        from .tasks_members import navigation_members, stated_words
         nav_members=navigation_members(a,content.members,loc)
         subject = tasks_entities.subject_of(loc)
+        purpose = tasks_entities.purpose(loc, a.format_label) if subject else ""
+        subject, purpose = stated_words(a) or (subject, purpose)
         return AssetView(
             locator=loc, file_name=file_name, display_name=display,
             route=route, codec=a.codec.name if a.codec else None,
@@ -818,9 +818,7 @@ class Session:
             outline_nodes=a.outline.count() if a.outline is not None else 0,
             phase=1, seconds=time.perf_counter() - t0,
             content_family=listing.measured_family(a),
-            subject=subject,
-            purpose=tasks_entities.purpose(loc, a.format_label)
-            if subject else "")
+            subject=subject, purpose=purpose)
 
     def _open_executable_phase1(self, loc: str, t0: float) -> _Open:
         """Phase 1 for a build image: identity by hash (0.013 s on the retail
@@ -964,6 +962,20 @@ class Session:
         loc = locator or self.current
         held = self._open.get(loc) if loc else None
         return held.asset if held else None
+
+    def let_go(self, locator: str) -> None:
+        """Give back what a file out of sight holds decoded; the file stays
+        open, and what asks for the scene next reads it again."""
+        asset = self.asset(locator) if locator else None
+        # A Nintendo DS vehicle has had its pages changed since it was read
+        # (``tasks_scene.wear_clamped_pages``), and is small.
+        if asset is not None and getattr(asset.codec, "name", "") \
+                != "ds-container":
+            asset.let_go()
+
+    def gave_back(self, locator: str) -> bool:
+        return bool(getattr(self.asset(locator) if locator else None,
+                            "gave_back", False))
 
     def executable(self, locator: str | None = None):
         loc = locator or self.current

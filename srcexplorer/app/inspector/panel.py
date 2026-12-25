@@ -354,7 +354,7 @@ class Inspector(QScrollArea):
             return [("Goes with", NOT_CHECKED)]
         count = view.enrichment.relations
         if not count:
-            return [("Goes with", "none that SRC knows of")]
+            return []
         return [("Goes with", counted(count, "other file"))]
 
     # -- Advanced -------------------------------------------------------------

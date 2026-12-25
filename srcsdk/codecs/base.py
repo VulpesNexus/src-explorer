@@ -562,7 +562,7 @@ class RangeMembers(object):
 
     #: Kinds an outline row must carry to be a member. `CONTAINER` is
     #: deliberately absent: it is a **grouping** kind, measured as such on 24
-    #: of 26 families, and a mixin that honoured it would reintroduce exactly
+    #: of 26 families, and a mixin that honored it would reintroduce exactly
     #: the heuristic §3 refuses.
     member_kinds = (outline_mod.FILE, outline_mod.TEXTURE, outline_mod.AUDIO)
 

@@ -122,12 +122,14 @@ HEADINGS = {
 #: The files name a car's parts in British English.
 _AMERICAN = {"tyre": "tire", "boot": "trunk", "bonnet": "hood",
              "windscreen": "windshield", "rearlights": "rear lights",
-             "suv": "SUV"}
+             "suv": "SUV", "peoplecarrier": "minivan",
+             "softdrinks": "soft drinks", "lightaircraft": "light aircraft"}
 _ONE = {"wheel": "Wheel", "flying": "Part", "main": "Part",
-        "shadow": "Shape", "lod": "Body, detail"}
+        "shadow": "Shape", "lod": "Body"}
 #: ``main[0] pipeline6640``, ``wheel[0] pipeline12#1``.
 _LISTED = re.compile(r"([a-z][\w-]*)\[(\d+)\](?: \w+)?(?:[.#](\d+))?$")
-_MEMBER = re.compile(r"\w+/([a-z]+)\[(\d+)\]$")
+#: ``CAR_TAXI/lod[1]`` and ``07 taxius/lod1[0].2``: the pieces of one tier.
+_MEMBER = re.compile(r"[^/]+/([a-z]+)\d?\[(\d+)\](?:\.(\d+))?$")
 _MESH = re.compile(r"(?:.*/)?(mesh|atomic)(\d+)(?:/(\d+))?(?:\+.*)?$")
 _CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z0-9])")
 
@@ -137,6 +139,11 @@ def _spaced(name: str) -> str:
     words = " ".join(_AMERICAN.get(word, word) for word in _CAMEL.sub(
         " ", name).replace("_", " ").lower().split())
     return words[:1].upper() + words[1:]
+
+
+def vehicle_name(key: str) -> str:
+    """One vehicle of a file of many, as the list of objects heads it."""
+    return HEADINGS.get(key) or _spaced(key)
 
 
 def said_of(key: str, label: str, title: str) -> tuple[str, str]:
@@ -155,8 +162,9 @@ def said_of(key: str, label: str, title: str) -> tuple[str, str]:
             _ONE.get(what, "Piece"), int(number) + 1,
             ", place %d" % (int(place) + 1) if place else "")
     if member:                                  # one of a file of vehicles
-        return heading, "%s %d" % (_ONE.get(member[1], _spaced(member[1])),
-                                   int(member[2]) + 1)
+        return heading, "%s %d%s" % (
+            _ONE.get(member[1], _spaced(member[1])), int(member[2]) + 1,
+            ", part %d" % (int(member[3]) + 1) if member[3] else "")
     mesh = _MESH.match(label)
     if mesh:
         return heading, "%s %d%s" % (
@@ -167,6 +175,11 @@ def said_of(key: str, label: str, title: str) -> tuple[str, str]:
     return heading, label[:1].upper() + label[1:]
 
 
+#: Every tier of a traffic vehicle carries the codec's word for a tier, and the
+#: nearest is the vehicle as one drives past it: *far shapes* switched every car
+#: of the street off.
+NEAR_TIER = ("mpLODObjects[0], the nearest of the vehicle's tiers, which the "
+             "game draws up close")
 #: Why a level of detail starts hidden beside the thing it stands in for.
 FAR_BODY = ("the distant form of the body that is drawn; the game shows one or "
             "the other")
@@ -606,6 +619,8 @@ def layers_for(data, semantic_roles: dict | None = None) -> LayerModel:
     own: set = set()
     for part in data.parts:
         role, source = _role_of(part, tables)
+        if role == R.LOD and part.vehicle and not part.distant:
+            role, source = R.VISIBLE, replace(source, evidence=NEAR_TIER)
         if source is UNROLED or not tables or source.authority == tables[0][0]:
             own.add(role)
         unroled = unroled or source is UNROLED
@@ -629,10 +644,11 @@ def layers_for(data, semantic_roles: dict | None = None) -> LayerModel:
 
     # A Burnout 1 car holds its body and the body's distant form, one atomic
     # each, in the same place. The far one is an alternative, so it waits
-    # behind its switch while the near one is there to see. A Burnout 2
-    # traffic vehicle's tiers all carry the word and the codec places one.
+    # behind its switch while the near one is there to see. So do the distant
+    # models of a Burnout 1 traffic library.
     both_bodies = {"body", "body_lod"} <= {
-        str(getattr(p, "role", "") or "") for p in data.parts}
+        str(getattr(p, "role", "") or "") for p in data.parts} or any(
+            part.vehicle and part.distant for part in data.parts)
     rows = []
     for role in ROLE_ORDER:
         # The marker channel's row is built from the marker batch, not from

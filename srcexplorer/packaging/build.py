@@ -67,6 +67,7 @@ if ROOT not in sys.path:                                    # a direct `python
 
 from srcexplorer import surface                              # noqa: E402
 from srcexplorer.packaging import contents                   # noqa: E402
+from srcexplorer.theme import appicon                        # noqa: E402
 from srcsdk.tools import explorerpackage                    # noqa: E402
 
 #: What the freeze interpreter must be able to import, with what each is for.
@@ -419,6 +420,21 @@ def copy_sdk_source(product: str, exploring: bool = False) -> dict:
             "packages": list(explorerpackage.SOURCE_PACKAGES)}
 
 
+def carries_icon(exe: str, ico: str = "") -> bool:
+    """Whether every picture of the icon file is in the program file.
+
+    ``True`` without an icon file: PyInstaller's own icon is then what was asked for.
+    """
+    try:
+        with open(ico or appicon.ICO, "rb") as fh:
+            wanted = appicon.pictures(fh.read())
+    except FileNotFoundError:
+        return True
+    with open(exe, "rb") as fh:
+        held = fh.read()
+    return all(png in held for png in wanted)
+
+
 def build(out: str, python: str = "", clean: bool = False,
           exploring: bool = False) -> dict:
     """Freeze into `out` and return the summary. `out` is created.
@@ -468,6 +484,9 @@ def build(out: str, python: str = "", clean: bool = False,
         raise FreezeRefused(
             "the freeze produced no %s, so this directory has no entry point"
             % explorerpackage.FROZEN_EXE)
+    if not carries_icon(exe):
+        raise FreezeRefused("the program file does not carry the icon in "
+                            "srcexplorer/theme/app-icon")
     # Before anything is counted: a product that carries an isolation
     # manifest cannot start where its DLL paths reach 251 characters (see
     # "isolation manifests" above). Refused, not shipped, if one cannot move.

@@ -147,7 +147,7 @@ def input_path(label):
             return library.expand(declared)
     raise KeyError(label)
 
-#: The five files the patcher compiles into itself (`burnout-patcher.csproj`,
+#: The six files the patcher compiles into itself (`burnout-patcher.csproj`,
 #: `<EmbeddedResource>`). They are measurements the SDK generates, they live
 #: outside `src/`, and a change to one changes the binary — so a release fence
 #: that did not name them would report an unchanged patcher that behaves
@@ -164,6 +164,8 @@ EMBEDDED = (
     "Software/bpatcher/evidence/B3_INSTALLED_STATE.json",
     # 2026-10-23: the retail discs' file digests (`RetailDigests.cs`).
     "Software/bpatcher/evidence/RETAIL_FILE_DIGESTS.json",
+    # 2026-12-23: the Burnout 2 course templates (`Compose/Courses.cs`).
+    "Software/bpatcher/evidence/B2_COURSE_TEMPLATES.json",
 )
 
 

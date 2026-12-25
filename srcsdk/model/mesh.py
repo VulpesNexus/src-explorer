@@ -213,6 +213,11 @@ class Scene(object):
         #: Whether it is the room the menus show their cars in, and no road
         #: (`model.gen2scenery.is_room`).
         self.room = False
+        #: `{vehicle: (dx, dy, dz)}` for a file of many vehicles that were
+        #: parked side by side, and `instances` before they were
+        #: (`model.lineup`).
+        self.lineup = {}
+        self.stored = []
 
     def extras_for(self, instance):
         """The identity a producer attached to placement `instance`, or None.

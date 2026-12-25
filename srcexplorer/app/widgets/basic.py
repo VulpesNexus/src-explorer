@@ -111,10 +111,22 @@ class _CompactLabel(QLabel):
     it, and no line of it is longer than :data:`LINE` characters."""
 
     def _spare(self, width: int) -> int:
-        """How much of ``width`` the copy leaves empty on its right."""
+        """How much of ``width`` the copy leaves empty on its right: nothing
+        where all of it stands on one line of up to twice :data:`LINE`. A note
+        of 148 characters turned under a movie 2,300 px wide (2026-12-25)."""
         if not self.wordWrap():
             return 0
-        return max(0, width - LINE * self.fontMetrics().averageCharWidth())
+        most = LINE * self.fontMetrics().averageCharWidth()
+        if most < width and self._on_one_line() <= min(width, 2 * most):
+            return 0
+        return max(0, width - most)
+
+    def _on_one_line(self) -> int:
+        """How wide the copy is where nothing turns it."""
+        words = self.text()
+        if self.textFormat() == Qt.TextFormat.RichText:
+            words = html.unescape(re.sub("<[^>]*>", "", words))
+        return max(map(self.fontMetrics().horizontalAdvance, words.split("\n")))
 
     def _own(self, hint):
         hint.setWidth(max(0, hint.width() - self.contentsMargins().right()))

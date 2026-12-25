@@ -128,7 +128,7 @@ GLASS_RETAIL = (0.15, 0.75)
 SLOT_ROWS = (rcx_mod.OFF_FLYING_MATRICES, rcx_mod.OFF_FLYING_MATRIX_CACHE)
 POS_IN_ROW = 48
 #: How near a part's Object Mode move must be to a pure translation, and two
-#: parts' translations to each other, to count as one slot move (metres and
+#: parts' translations to each other, to count as one slot move (meters and
 #: matrix entries). The add-on stamps the import's world matrix at six
 #: decimals, so a pure drag reads back within about 1e-6.
 PLACEMENT_TOL = 1e-5

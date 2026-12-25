@@ -52,6 +52,7 @@ every held build).
 from __future__ import annotations
 
 import os
+import posixpath
 from dataclasses import dataclass, field, replace
 
 from . import gamenames
@@ -59,6 +60,10 @@ from . import gamenames
 #: Kinds an entity can be.
 CAR = "car"
 TRACK = "track"
+#: A vehicle nobody drives: one of the traffic, or on DS the model a rival
+#: has. ``Census.others`` holds them, apart from the cars.
+TRAFFIC = "traffic"
+RIVAL = "rival"
 
 #: Track directions, as the folders spell them and as a person reads them.
 DIRECTIONS = (("FORWARD", "forward"), ("REVERSE", "reverse"))
@@ -91,7 +96,7 @@ BASES = ("", "PSP_GAME/USRDIR", "GAME_DATA")
 #:   (``PVEH/HIGH/US/CAR1A.BGV``). A car is a stem with a ``.BGV`` (*Vehicle
 #:   container (B3+)*, the file ``vehiclenames`` calls the vehicle's
 #:   carrier); a stem with only a ``.BTV`` (*Vehicle container, earlier
-#:   generation*) is not in the car roster and is listed, not grouped. Tracks
+#:   generation*) is not in the car roster: it is of the traffic. Tracks
 #:   are ``TRACKS/<region>/<code>_<variant>/``, the path
 #:   ``CreateTrackPathFromID`` composes (``model.tracklist``); the variant
 #:   (``V1``, ``V2``) is kept as the folder spells it, because what it means
@@ -111,6 +116,24 @@ RULES = (
 #: two engine sounds (``CAR1AA.GIN``, ``CAR1AD.GIN``), and the DS
 #: high-detail model (``CAR_HIGH.EFF``).
 SUFFIXES = {".BGV": ("_HD",), ".GIN": ("A", "D"), ".EFF": ("_HIGH",)}
+
+#: ``{rule: ((folder beside the cars folder, kind), ...)}`` of the vehicles
+#: nobody drives (2026-12-25, every held build). Under ``classes`` they need
+#: no folder: a stem with a ``.BTV`` and no ``.BGV`` is one, in the class
+#: folders themselves (Burnout 3 and Legends on PSP) or in ``TRAF`` (Revenge
+#: and Dominator); the executable opens ``.btv`` as the traffic vehicle model
+#: (*B3_VEHICLE_CONSUMER_MAP.md*, ``0x309450``).
+OTHERS = {
+    "playcars": (("TRAFCARS", TRAFFIC),),
+    "folders": (("TRAFFIC", TRAFFIC),),
+    "flat": (("ENEMY", RIVAL), ("TRAFFIC", TRAFFIC)),
+}
+#: What follows a stem in the names of its models for farther away, on DS.
+FARTHER = ("_LOD", "_LOD2")
+#: Burnout 1 and 2 keep all their traffic in one file, so it is one entity
+#: and has this for a name; on Burnout 1 Xbox each vehicle has a folder.
+LIBRARY = ".TRA"
+LIBRARY_NAME = "Traffic"
 
 
 #: Where the five retail Burnout 2 PS2 builds keep their car text and codes, for
@@ -262,7 +285,7 @@ def name_of(root, kind, code, direction=""):
     if found is None:
         return "", ""
     key = (kind, (code or "").upper(), direction)
-    return gamenames.names(root, found[0], found[4], [key],
+    return gamenames.names(root, found.base, found.rule, [key],
                            ref.region).get(key, ("", ""))
 
 
@@ -324,6 +347,9 @@ class Census:
     coverage: str = ""
     #: Files under the rule's folders that no entity claimed, relative paths.
     unclaimed: tuple = field(default=())
+    #: The vehicles nobody drives (:data:`TRAFFIC`, :data:`RIVAL`). Apart from
+    #: ``entities``, so nothing that asks for the cars gets one of them.
+    others: tuple = ()
 
     def by_kind(self, kind: str) -> tuple:
         return tuple(e for e in self.entities if e.kind == kind)
@@ -494,6 +520,71 @@ def _cars_by_stem(root, folder, prefix, scope, suffix, unclaimed):
     return cars
 
 
+def _others(root, scope, place, unclaimed):
+    """The vehicles nobody drives. ``unclaimed`` loses the files that turn out
+    to be theirs."""
+    here, rule = place.here, place.rule
+    if rule == "classes":
+        return _traffic_by_class(root, scope, place.cars, unclaimed)
+    out = []
+    for name, kind in OTHERS.get(rule, ()):
+        folder = _child(here, name)
+        entries = [e for e in _listing(folder) if e.is_file()] if folder else []
+        where = _rel(root, folder) if folder else ""
+        if rule == "flat":
+            stems = {}
+            for entry in entries:
+                stem = _stem(entry.name)
+                near = next((stem[:-len(end)] for end in FARTHER
+                             if stem.endswith(end)), stem)
+                stems.setdefault(near, []).append(entry)
+            out.extend(Entity(kind, stem, "", scope, where,
+                              tuple(_file(root, e) for e in group))
+                       for stem, group in sorted(stems.items())
+                       if any(e.name.upper().endswith(".EFF") for e in group))
+            continue
+        libraries = [e for e in entries if e.name.upper().endswith(LIBRARY)]
+        for entry in libraries:
+            out.append(Entity(
+                kind, _stem(entry.name), "", scope, where,
+                (_file(root, entry),) + tuple(
+                    _file(root, e, False) for e in entries
+                    if e not in libraries),
+                LIBRARY_NAME, "one file holds every vehicle of the traffic"))
+        models = _child(folder, "MODELS") if folder and not libraries else ""
+        for each in _listing(models) if models else ():
+            files = [e for e in _listing(each.path) if e.is_file()] \
+                if each.is_dir() else []
+            if any(e.name.upper() == each.name.upper() + ".DFF" for e in files):
+                out.append(Entity(kind, each.name.upper(), "", scope,
+                                  _rel(root, each.path),
+                                  tuple(_file(root, e) for e in files)))
+    return out
+
+
+def _traffic_by_class(root, scope, cars, unclaimed):
+    """A ``.BTV`` without a ``.BGV`` of its name. The code is spelled as that
+    of a car: the class, the region where there is one, and the stem."""
+    held = {path.upper(): path for path in unclaimed}
+    out = []
+    for klass in _listing(cars) if cars else ():
+        if not klass.is_dir():
+            continue
+        name = klass.name.upper()
+        for folder, prefix in [(klass.path, name)] + [
+                (region.path, "%s/%s/" % (name, region.name.upper()))
+                for region in _listing(klass.path) if region.is_dir()]:
+            for entry in _listing(folder):
+                path = _rel(root, entry.path)
+                if entry.is_file() and path.upper().endswith(".BTV") \
+                        and held.pop(path.upper(), ""):
+                    out.append(Entity(TRAFFIC, prefix + _stem(entry.name), "",
+                                      scope, _rel(root, folder),
+                                      (_file(root, entry),)))
+    unclaimed[:] = [path for path in unclaimed if path.upper() in held]
+    return out
+
+
 def _by_class(root, scope, cars, tracks_folders):
     entities, unclaimed = [], []
     for klass in _listing(cars) if cars else ():
@@ -644,23 +735,37 @@ def _bases(top):
                 yield (base + "/" if base else "") + entry.name, entry.path
 
 
+@dataclass(frozen=True)
+class _Place:
+    """Where a game keeps its cars and tracks."""
+
+    base: str               # one of BASES, or a folder under one
+    here: object            # that folder, as `_listing` takes it
+    cars_name: str
+    cars: object
+    tracks: list            # the folders of tracks
+    rule: str
+    entities: tuple = ()
+    unclaimed: tuple = ()
+
+
 def _found(top):
-    """``(base, cars name, cars, tracks folders, rule)`` for every place whose
-    folders fit one of :data:`RULES`, the shallowest first."""
+    """A :class:`_Place` for every one whose folders fit one of :data:`RULES`,
+    the shallowest first."""
     for base, here in _bases(top):
         for cars_name, tracks_names, rule in RULES:
             cars = _child(here, cars_name)
             if cars and (rule != "flat" or base.upper() == "GAME_DATA"
                          or _holds_a_ds_track(_child(here, tracks_names[0]))):
-                yield base, cars_name, cars, [
+                yield _Place(base, here, cars_name, cars, [
                     f for f in (_child(here, n) for n in tracks_names) if f
-                ], rule
+                ], rule)
                 break
 
 
-def _group(root, scope, found):
+def _group(root, scope, place):
     """``(entities, unclaimed)`` of one answer of :func:`_found`."""
-    _base, _name, cars, tracks_folders, rule = found
+    cars, tracks_folders, rule = place.cars, place.tracks, place.rule
     if rule == "classes":
         return _by_class(root, scope, cars, tracks_folders)
     if rule == "playcars":
@@ -671,18 +776,19 @@ def _group(root, scope, found):
 
 
 def _find(root, scope=""):
-    """``(base, cars name, cars, tracks folders, rule, (entities,
-    unclaimed))`` of the first place in ``root`` that holds a car, else of the
-    first whose folders fit; ``None`` when none do, or when ``root`` is an
-    image that cannot be walked."""
+    """The first :class:`_Place` in ``root`` that holds a car, else the first
+    whose folders fit, with what it holds; ``None`` when none do, or when
+    ``root`` is an image that cannot be walked."""
     answer = None
     try:
         for place in _found(_image_tree(root) if os.path.isfile(root)
                             else root):
-            got = _group(root, scope, place)
-            answer = answer or place + (got,)
-            if any(e.kind == CAR for e in got[0]):
-                return place + (got,)    # not another game's empty folder
+            held, unclaimed = _group(root, scope, place)
+            place = replace(place, entities=tuple(held),
+                            unclaimed=tuple(unclaimed))
+            answer = answer or place
+            if any(e.kind == CAR for e in held):
+                return place             # not another game's empty folder
     except Exception:                                           # noqa: BLE001
         pass
     return answer
@@ -704,7 +810,9 @@ def census(root, scope=None):
                       "in is here (%s), so the files are listed but not "
                       "grouped into cars and tracks."
                       % ", ".join(name for name, _t, _r in RULES))
-    base, cars_name, _cars, _tracks, rule, (entities, unclaimed) = found
+    base, cars_name, rule = found.base, found.cars_name, found.rule
+    entities, unclaimed = list(found.entities), list(found.unclaimed)
+    others = _others(root, shown, found, unclaimed)
     names = gamenames.names(
         root, base, rule, [(e.kind, e.code, e.direction) for e in entities],
         getattr(ref, "region", "") or "")
@@ -716,14 +824,15 @@ def census(root, scope=None):
     parts = ["%d cars and %d tracks, grouped from the %s and TRACKS folders%s."
              % (n_cars, len(codes), cars_name,
                 " under %s" % base if base else "")]
-    earlier = sum(1 for path in unclaimed if path.upper().endswith(".BTV"))
-    if earlier:
-        parts.append("%d vehicle files in the earlier format (.BTV) have no "
-                     ".BGV beside them, so they are listed under their "
-                     "folders and not as cars." % earlier)
+    for kind, said in ((RIVAL, "The rivals"), (TRAFFIC, "The traffic")):
+        folders = [e.folder for e in others if e.kind == kind]
+        if folders:
+            parts.append("%s: %d %s in %s, listed apart from the cars." % (
+                said, len(folders), "entry" if len(folders) == 1 else
+                "entries", posixpath.commonpath(folders)))
     parts.append("Files elsewhere in the game are not grouped.")
     return Census(root, shown, rule, tuple(entities), " ".join(parts),
-                  tuple(unclaimed))
+                  tuple(unclaimed), tuple(others))
 
 
 def tracks(census_):

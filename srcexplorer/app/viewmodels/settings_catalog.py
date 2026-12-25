@@ -389,7 +389,8 @@ SHORTCUT_SENTENCES: dict[str, str] = {
     "Open disc image…":
         "Opens a game straight from a disc image, without asking first which "
         "kind of game you have.",
-    "Close selection": "Closes the active document. Its game stays open.",
+    "Close selection": "Closes the current tab, or every selected tab. The game "
+                       "stays open.",
     "Quit": "Closes SRC Explorer. The window's size and its panes come back "
             "the next time you open it.",
     "Advanced": ADVANCED_ROW_SENTENCE,
@@ -471,6 +472,7 @@ _WHERE = {
     "workbench": "Works anywhere in the window.",
     "the window": "Works anywhere in the window.",
     "asset (the viewport toolbar)": "Works on a page with a 3D view.",
+    "asset (a page with a 3D view)": "Works on a page with a 3D view.",
     "asset (the 3D view, focused)":
         "Works while the 3D view has the keyboard. Click the view first.",
     "a data table": "Works in a table.",

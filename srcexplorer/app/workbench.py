@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import Any
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QAction, QColor, QFontMetrics, QIcon, QKeySequence, QPainter, QPen
@@ -640,11 +641,16 @@ class DocumentStrip(QFrame):
         self.tabs.blockSignals(True)
         self.tabs.setCurrentIndex(index)
         self.tabs.blockSignals(False)
-        if len(self.tabs.selected_keys) <= 1:
-            self.tabs.select_keys([key])
-            self.tabs._anchor = key
+        self._select_shown(key)
         if changed:
             self._state_changed()
+
+    def _select_shown(self, key):
+        """A page outside the selection ends it: tabs selected some time ago
+        must not close with *Ctrl+W* on another page."""
+        if len(self.tabs.selected_keys) <= 1 or key not in self.tabs.selected_keys:
+            self.tabs.select_keys([key])
+            self.tabs._anchor = key
 
     def index_of(self, key):
         key = TabState.key(key)
@@ -924,9 +930,7 @@ class DocumentStrip(QFrame):
     def _activate(self, index):
         if index >= 0:
             key = TabState.key(self.tabs.tabData(index))
-            if len(self.tabs.selected_keys) <= 1:
-                self.tabs.select_keys([key])
-                self.tabs._anchor = key
+            self._select_shown(key)
             record = self.state.tabs.get(key)
             routes = getattr(self.shell, "_open_documents", {})
             if record is not None and (not record["available"] or key not in routes):
@@ -939,7 +943,16 @@ class DocumentStrip(QFrame):
 
 
 class CommandDialog(QDialog):
-    """Search navigable subjects and actual commands; no inert results."""
+    """Search navigable subjects and actual commands; no inert results.
+
+    The files are those of every open game, whether its folders were opened
+    in the tree or not. Until 2026-12-24 only opened folders counted, so a
+    file searched by its name was not there, and the empty list said nothing.
+    """
+    #: As many rows as a person reads; past that, another word finds it.
+    SHOWN = 200
+    KEYS = "Enter opens a result · Escape or click outside to close"
+
     def __init__(self, shell):
         super().__init__(shell)
         self.setWindowFlags(Qt.WindowType.Popup)
@@ -956,7 +969,10 @@ class CommandDialog(QDialog):
         self.results = QListWidget()
         self.results.setAccessibleName("Search results")
         lay.addWidget(self.results, 1)
-        lay.addWidget(secondary("Enter opens a result · Escape or click outside to close"))
+        self.said = secondary(self.KEYS)
+        lay.addWidget(self.said)
+        self._files: list[tuple[str, str, Any]] = []
+        self._gathering = False
         self.query.textChanged.connect(self._filter)
         self.query.returnPressed.connect(self._run)
         self.results.itemActivated.connect(lambda _: self._run())
@@ -989,8 +1005,24 @@ class CommandDialog(QDialog):
                     walk(child)
             for root in shell.nav.roots:
                 walk(root)
+            self._gathering = True
+            shell.gather_files(self._take_files)
         self._filter("")
         self.query.setFocus()
+
+    def _take_files(self, rows) -> None:
+        """Every file of the open games: ``(game's name, row)``. May come
+        after this window was closed; the shell keeps them for the next."""
+        from shiboken6 import isValid                           # noqa: PLC0415
+        self._gathering = False
+        if not isValid(self):
+            return
+        self._files = [
+            ("%s / %s · %s" % (row.display or row.name, game,
+                               row.internal_path.lstrip("/")),
+             (row.name or row.display).casefold(), row.locator)
+            for game, row in rows]
+        self._filter(self.query.text())
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -1010,18 +1042,42 @@ class CommandDialog(QDialog):
     def _filter(self, query):
         self.results.clear()
         words = query.casefold().split()
-        for index, (label, _) in enumerate(self._commands):
-            if all(word in label.casefold() for word in words):
-                row = QListWidgetItem(label)
-                row.setData(Qt.ItemDataRole.UserRole, index)
-                self.results.addItem(row)
+        found = [(label, run) for label, run in self._commands
+                 if all(word in label.casefold() for word in words)]
+        if words:
+            # A file of that very name first, then one that begins with it.
+            asked = " ".join(words)
+            shell = self.parent()
+            files = [entry for entry in self._files
+                     if all(word in entry[0].casefold() for word in words)]
+            files.sort(key=lambda e: (e[1] != asked,
+                                      not e[1].startswith(asked)))
+            found += [(label, lambda at=at: shell.show_in_source(at))
+                      for label, _name, at in files]
+        for label, run in found[:self.SHOWN]:
+            row = QListWidgetItem(label)
+            row.setData(Qt.ItemDataRole.UserRole, run)
+            self.results.addItem(row)
         if self.results.count():
             self.results.setCurrentRow(0)
+        if words and self._gathering:
+            self.said.setText("Still looking through the files of the open "
+                              "games…")
+        elif len(found) > self.SHOWN:
+            self.said.setText("%d of %s results. Another word narrows them."
+                              % (self.SHOWN, format(len(found), ",")))
+        elif not found:
+            self.said.setText(
+                "Nothing by that name in the open games."
+                if self._files else "Nothing by that name. The files of a "
+                "game are searched while it is open.")
+        else:
+            self.said.setText(self.KEYS)
 
     def _run(self):
         row = self.results.currentItem()
         if row is not None:
-            callback = self._commands[row.data(Qt.ItemDataRole.UserRole)][1]
+            callback = row.data(Qt.ItemDataRole.UserRole)
             self.accept()
             callback()
 

@@ -2,7 +2,7 @@
 srcsdk.tools.archivelayout — the archive reflects the series, not the downloads.
 
     python -m srcsdk.tools.archivelayout            # plan
-    python -m srcsdk.tools.archivelayout --apply    # normalise
+    python -m srcsdk.tools.archivelayout --apply    # normalize
 
 **An archive organized by how files arrived is an archive nobody can navigate.**
 The library still carried acquisition folders — `burnout-dominator-ulas-42095`,

@@ -59,6 +59,7 @@ transform, not a silent one here.
 import os
 
 from ..core import atomicwrite
+from . import lineup
 
 
 def _put(path, blob):
@@ -228,6 +229,10 @@ def obj_bytes(scene, source_name="scene", mtl_name=None, step=None):
     than sorted into material groups, because reordering them would break the
     correspondence with `Scene.world_triangles` that `compare_obj` checks.
 
+    In a file of many vehicles (`model.lineup`) each vehicle is one object under
+    its name, and its placements are groups in it: 25 vehicles, and not 223
+    pieces of them.
+
     A mesh of lines (`Mesh.segments`: overhead wires, lanes) is written as `l`
     elements, which Blender opens as edges, and one of points alone as a `p`
     element, which it skips. Until 2026-12-24 the vertices were written and
@@ -256,6 +261,7 @@ def obj_bytes(scene, source_name="scene", mtl_name=None, step=None):
     n_base = 1
     used = {}
     placements = scene.placements()
+    whole = None
     for done, inst in enumerate(placements):
         if step is not None:
             step(done, len(placements))
@@ -265,8 +271,14 @@ def obj_bytes(scene, source_name="scene", mtl_name=None, step=None):
         mesh = scene.meshes[index]
         if not mesh.vertices:
             continue
-        out.append("o %s" % _unique(_name(label or mesh.name or
-                                          "mesh_%d" % index), used))
+        name = _name(label or mesh.name or "mesh_%d" % index)
+        if getattr(scene, "lineup", None):
+            if lineup.vehicle_of(scene, done) != whole:
+                whole = lineup.vehicle_of(scene, done)
+                out.append("o %s" % _unique(_name(whole), used))
+            out.append("g %s" % _unique(name, used))
+        else:
+            out.append("o %s" % _unique(name, used))
         for v in scene.world_vertices(inst):
             out.append("v " + " ".join(COORD % c for c in v))
         uvs = _picture_coordinates(mesh)
@@ -417,13 +429,15 @@ def write_bundle(scene, outdir, source_path, textures=None, colours=None,
 
 # ---- reading back ----------------------------------------------------------
 class ObjObject(object):
-    """One `o` group as an OBJ *reader* sees it: positions and triangles."""
+    """One `o` or `g` as an OBJ *reader* sees it: positions and triangles."""
 
     __slots__ = ("name", "vertices", "faces", "normals", "face_normals", "uvs",
-                 "face_uvs")
+                 "face_uvs", "whole")
 
-    def __init__(self, name):
+    def __init__(self, name, whole=None):
         self.name = name
+        #: The `o` a `g` is part of; its own name for an object without groups.
+        self.whole = whole or name
         self.vertices = []      # [(x, y, z)] in the order the file lists them
         self.faces = []         # [(a, b, c)] indices into self.vertices
         self.normals = []       # [(x, y, z)] every `vn` this object declared
@@ -471,7 +485,11 @@ def parse_obj(data):
         parts = line.split()
         tag = parts[0]
         if tag == "o" or tag == "g":
-            current = ObjObject(" ".join(parts[1:]) or "object")
+            name = " ".join(parts[1:]) or "object"
+            if tag == "g" and current is not None and not current.vertices:
+                objects.pop()           # an object that holds only groups
+            current = ObjObject(name, current.whole if tag == "g" and
+                                current is not None else None)
             objects.append(current)
         elif tag == "v":
             if current is None:

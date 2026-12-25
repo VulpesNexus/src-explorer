@@ -188,6 +188,8 @@ def writable(lib):
     if lib.records_refused:
         return False, ("this revision's records are not decoded, so nothing "
                        "can be written back: %s" % lib.records_refused)
+    if lib.damaged:
+        return False, tra.DAMAGED
     if lib.base is None:
         return False, ("this file's relocation could not be solved, so its "
                        "record offsets are not trustworthy")

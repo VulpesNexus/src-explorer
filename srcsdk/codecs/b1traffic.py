@@ -79,6 +79,15 @@ def model_name(index):
     return ("%02d %s" % (index, name)).strip()
 
 
+def gamecube_slot(slot):
+    """Which vehicle one of the 36 slots of a GameCube library is of."""
+    if slot in (0, GC_DICTIONARY):
+        return SHADOW if not slot else "textures"
+    far = slot >= GC_LOW
+    return model_name(GC_ORDER[slot - (GC_LOW if far else GC_HIGH)]) + (
+        ", distant model" if far else "")
+
+
 def attach_gamecube(lib):
     """Fill `lib` with the vehicles and textures of `lib.gc_native`."""
     from . import tra
@@ -156,7 +165,7 @@ def _station_materials(lib, atomic):
     if atomic.geometry is None:
         return []
     return rwinstance.mesh_materials(lib.blob, lib.endian, atomic.geometry,
-                                     lib.offset_of)
+                                     lib.rel)
 
 
 def _word(lib, at):
@@ -209,7 +218,7 @@ def _station_meshes(lib, clump):
         materials, found = _station_materials(lib, atomic), []
         for entry in rwinstance.entries(
                 lib.blob, lib.endian, atomic.geometry,
-                atomic.geometry + lib.base, lib.offset_of, len(lib.blob)):
+                atomic.geometry + lib.base, lib.rel, len(lib.blob)):
             try:
                 mesh = ps2mesh.build_mesh(
                     lib.blob, ps2dma.walk(lib.blob, entry.data, entry.span,
@@ -294,7 +303,8 @@ def fleet_scene(lib):
     """Every vehicle where its own clump puts it, and the shared shadow.
 
     They all stand on the origin, as a Burnout 2 library's do: the file states
-    no place for a vehicle, because the game spawns them. Each one's distant
+    no place for a vehicle, because the game spawns them. `codecs.tra` parks
+    them side by side (`model.lineup`). Each one's distant
     model comes with it, marked as an alternate: the game draws one or the
     other.
     """

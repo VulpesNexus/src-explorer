@@ -57,11 +57,11 @@ from ..codecs import rcx as rcx_mod
 NEAREST = 8
 #: A displacement smaller than this is no move (float32 round trip noise).
 MOVED = 1e-6
-#: Grid cell for the exact nearest search, metres. Only prunes.
+#: Grid cell for the exact nearest search, meters. Only prunes.
 CELL = 0.25
 #: Body triangles within this distance of the closest one are candidates for
 #: a dependent's move (coincident shells: retail's share their vertices
-#: exactly); the one moving farthest along `outward` counts. Metres. Measured
+#: exactly); the one moving farthest along `outward` counts. Meters. Measured
 #: (*rc24/laneA/REPORT.md*, 22 race models, four edits): 0.02 and 0.05, which
 #: also take a door over the panel behind it, follow worse on every edit.
 SHELL_BAND = 0.001

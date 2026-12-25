@@ -16,7 +16,7 @@ The game's page says which release it is and whether its files match the ones SR
 
 The tree on the left is the disc, folder by folder. Two shortcuts save time:
 
-- **Vehicles** and **Tracks**, at the top of the window, list the cars and tracks of the open game by name.
+- **Vehicles** and **Tracks**, at the top of the window, list the cars and tracks of the open game by name. The traffic, and on Nintendo DS the rivals, come after the cars.
 - *By kind*, above the tree, groups files by what they are: models, textures, sounds, movies.
 
 Type in the filter box to narrow the tree. [Where things are on each disc](WHERE_THINGS_ARE.md) has a map of every game.
@@ -35,9 +35,9 @@ On a file's page, the *Export* buttons write what you see to a folder: a 3D scen
 
 | Key | What it does |
 |---|---|
-| *Ctrl+K* | search and commands |
+| *Ctrl+K* | find any file, car, or track of the open games, or a command |
 | *Ctrl+F* | jump to the tree's filter, or to *Find* in a text |
 | *Alt+Left*, *Alt+Right* | back and forward |
-| *Ctrl+W* | close the current page |
+| *Ctrl+W* | close the current page, or every tab you selected with *Ctrl* or *Shift* |
 | *F7* | show or hide the panel on the right |
-| *F11* | full screen, in the 3D view |
+| *F11* | full screen, on a page with a 3D view |

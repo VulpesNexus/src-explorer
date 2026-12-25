@@ -288,9 +288,11 @@ def forward(mesh):
     and the dot on the grille of `traffic/camion2` are on the side they are on
     here, and the road signs of the same frames read as they do in SRC's view
     of the track (`test_vehicle_shapes` keeps two of the frames). So the
-    letters that read backward this way, the sign of `traffic/taxi` and the
-    trunk of `cars/coupecop`, do so in the game as well; no held frame shows
-    them.
+    letters read backward, *TAXI* on the sign of `traffic/taxi` and *POLICE* on
+    the trunk of `cars/coupecop`, and the game shows them backward too: seen on
+    2026-12-24 in the running game, beside a race display and road signs that
+    read as they should (`lettered` in the same witness). The European program
+    draws a vehicle with the same 648 instructions.
     """
     out = copy.copy(mesh)
     out.vertices = [(x, y, -z) for x, y, z in mesh.vertices]

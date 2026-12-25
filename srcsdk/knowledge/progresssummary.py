@@ -43,7 +43,7 @@ MISSING = {'decode': 'some bytes are not decoded yet', 'understand': 'some field
 BANDS = (('research', 'Research'), ('tooling', 'Tooling'), ('proof', 'Proof'))
 
 #: Cell states and their glyphs. Glyph and fill both encode state, so the map
-#: never depends on colour alone.
+#: never depends on color alone.
 STATES = collections.OrderedDict([
     ('complete', ('\u2713', 'Complete for every unit in the population')),
     ('partial', ('\u25d0', 'Some of the population')),

@@ -63,6 +63,7 @@ from srcsdk.core import preview as preview_mod        # noqa: E402
 from srcsdk.knowledge import resolve as resolve_mod   # noqa: E402
 from srcsdk.knowledge import vehiclepaints            # noqa: E402
 from srcsdk.model import export as export_mod         # noqa: E402
+from srcsdk.model import lineup as lineup_mod         # noqa: E402
 from srcsdk.model import mesh as mesh_mod             # noqa: E402
 from srcsdk.model.mesh import OPAQUE_OPACITY          # noqa: E402
 
@@ -104,6 +105,12 @@ VEHICLE_ATLAS_CONTAINERS = (".bgv", ".btv")
 #: running a certification suite. A track measured on this project is ~350,000
 #: triangles, so the ceiling sits well above the largest real subject.
 MAX_TRIANGLES = 2_000_000
+
+#: Farther from the origin, in units, than any model has a point: beyond it a
+#: 32-bit number no longer counts whole units, so nothing keeps its shape. A
+#: damaged file can say 10^33, or no number at all, and one such vertex must
+#: not decide how far back to stand.
+FARTHEST = 2.0 ** 24
 
 #: The floor between two progress reports out of the placement loop, in
 #: seconds.
@@ -167,6 +174,8 @@ class PartRow:
     #: (``srcsdk.alternate``: "distant model", "later frames"), or "". The view
     #: starts with it hidden, so two versions of one thing never overlap.
     alternate: str = ""
+    #: The vehicle it is of, in a file of many (``srcsdk.model.lineup``).
+    vehicle: str = ""
     #: Far scenery that no place of its track shows, so the game never draws
     #: it (``resolve.name_viewpoints``). It has a switch of its own.
     unused: bool = False
@@ -175,6 +184,11 @@ class PartRow:
     def distant(self) -> bool:
         """The copy the game draws from far away."""
         return self.alternate == mesh_mod.DISTANT
+
+    @property
+    def damaged(self) -> bool:
+        """Whether it reaches where no model does (:data:`FARTHEST`)."""
+        return not all(-FARTHEST < v < FARTHEST for v in (*self.lo, *self.hi))
 
     prelit: bool = False           # complete colors with a declared native RGB unity
     color_interpolation: str | None = None  # explicit producer declaration
@@ -185,7 +199,7 @@ class PartRow:
     center: tuple[float, float, float] = (0.0, 0.0, 0.0)
     lo: tuple[float, float, float] = (0.0, 0.0, 0.0)
     hi: tuple[float, float, float] = (0.0, 0.0, 0.0)
-    displaced: float = 0.0          # how far its transform moves it, in metres
+    displaced: float = 0.0          # how far its transform moves it, in meters
     object_transform: tuple[float, ...] = ()  # original SDK placement; no camera/phase inferred
     native_positions: tuple = ()      # original local stream, only typed native vehicle meshes
     native_normals: tuple = ()        # magnitude preserved; world_normals may normalize it
@@ -558,6 +572,8 @@ class SceneData:
     seconds: float = 0.0
     note: str = ""
     truncated: bool = False
+    #: How many parts reach where no model does (:attr:`PartRow.damaged`).
+    broken: int = 0
     #: Whether the three ``expanded_*`` channels below were built. A scene the
     #: caller did not ask to prepare carries empty ones and the renderer
     #: expands in the paint handler instead, so nothing is required to ask.
@@ -630,6 +646,9 @@ class SceneData:
     #: from TEXIMAGE_PARAM's repeat and flip flags). A material not named here
     #: repeats on both axes, which is what every renderer did before.
     material_wrap: dict = field(default_factory=dict)
+    #: ``{vehicle: where it was put}`` in a file of many vehicles, which
+    #: states no place for any of them (``srcsdk.model.lineup``).
+    lineup: dict = field(default_factory=dict)
     #: The codec's own sentence for why this model wears no material, or
     #: ``""`` (:func:`material_note`): a Burnout Legends DS vehicle the
     #: loader table cannot bind says which liveries it would have to choose.
@@ -1011,6 +1030,10 @@ def scene_data(scene: Any, asset: Any = None, path: str = "",
             if y > hi[1]: hi[1] = y
             if z > hi[2]: hi[2] = z
         n = len(world)
+        if not math.isfinite(cx + cy + cz):
+            # A comparison with no number is false, so the box did not show it.
+            cx = cy = cz = 0.0
+            hi = [float("inf")] * 3
         unity = getattr(mesh, "color_unity", None)
         source_colors = getattr(mesh, "colors", ())
         prelit = (isinstance(unity, (int, float)) and math.isfinite(unity)
@@ -1061,6 +1084,13 @@ def scene_data(scene: Any, asset: Any = None, path: str = "",
         run_material = None
         run_start = len(indices)
         tris = scene.world_triangles(inst) if mesh.triangles else ()
+        ex, mex = _extras(scene, pi)
+        if mex.get("srcsdk.object_role") == "collision":
+            # A file mixes the kinds of surface face by face, and every run
+            # is a draw call: 24,528 of them on Burnout 2's APTL, 3.6 faces
+            # each, made the view crawl (2026-12-25). Kinds are drawn alike,
+            # so their order in the file has nothing to say here.
+            tris = sorted(tris, key=lambda t: _material_name(mesh, t.material))
         for t in tris:
             if max(t.a, t.b, t.c) >= n:
                 continue                     # skip, never fail (viewport.py)
@@ -1101,7 +1131,6 @@ def scene_data(scene: Any, asset: Any = None, path: str = "",
                 points.append(base + k)
             batches.append(Batch(pi, "", start, n, kind="point"))
 
-        ex, mex = _extras(scene, pi)
         tint, textured, opacity = _render_state(mex)
         lod = int(mex.get("srcsdk.lod", -1))
         group = str(ex.get("srcsdk.group", "") or "")
@@ -1110,8 +1139,12 @@ def scene_data(scene: Any, asset: Any = None, path: str = "",
         groups.add(group)
         centroid = (cx / n, cy / n, cz / n)
         local = mesh.vertices
+        # Where a file of many vehicles had this one put is no offset of its
+        # own.
+        put = lineup_mod.place_of(scene, pi)
         if local:
-            lc = tuple(sum(v[k] for v in local) / len(local) for k in range(3))
+            lc = tuple(sum(v[k] for v in local) / len(local)
+                       + (put[k] if put else 0.0) for k in range(3))
             displaced = sum((centroid[k] - lc[k]) ** 2 for k in range(3)) ** 0.5
         else:
             displaced = 0.0
@@ -1127,6 +1160,7 @@ def scene_data(scene: Any, asset: Any = None, path: str = "",
             tint=tint, textured=textured,
             painted=bool(mex.get("srcsdk.painted")),
             alternate=str(mex.get("srcsdk.alternate", "") or ""),
+            vehicle=lineup_mod.vehicle_of(scene, pi) if put else "",
             unused=mex.get("srcsdk.seen_from") == [],
             prelit=prelit,
             color_interpolation=(getattr(mesh,"color_interpolation",None)
@@ -1178,6 +1212,8 @@ def scene_data(scene: Any, asset: Any = None, path: str = "",
     # times as far out as the road made the road a speck.
     near_by = [p for p in placed if p.role not in FAR_ROLES and p.role != MIRRORED]
     placed = near_by or placed
+    broken = sum(p.damaged for p in parts if p.vertices)
+    placed = [p for p in placed if not p.damaged]
     if placed:
         lo3 = tuple(min(p.lo[i] for p in placed) for i in range(3))
         hi3 = tuple(max(p.hi[i] for p in placed) for i in range(3))
@@ -1214,11 +1250,13 @@ def scene_data(scene: Any, asset: Any = None, path: str = "",
         placement_count=len(parts), mesh_count=len(meshes),
         volumes=volumes_of(asset), markers=markers_of(asset),
         material_wrap=material_wrap(scene),
+        lineup=dict(getattr(scene, "lineup", None) or {}),
         material_note=material_note(asset),
         prepared=prepared, expanded_tris=tris,
         expanded_lines=expanded_lines, expanded_points=expanded_points,
         expanded_uvs=expanded_uvs, expanded_colors=expanded_colors,
         seconds=time.perf_counter() - t0, truncated=truncated,
+        broken=broken,
         note=("Only the first %s triangles were prepared." % f"{MAX_TRIANGLES:,}"
               if truncated else ""))
 

@@ -11,7 +11,7 @@ SRC lists the first game as *Burnout 1*.
 | Folder | What is in it |
 |---|---|
 | *PLAYCARS* | the cars you drive, one folder each, with their engines |
-| *TRAFCARS* | traffic |
+| *TRAFCARS* | traffic: every vehicle in one file on the PlayStation 2 and the GameCube, one file each on the Xbox |
 | *TRACKS* | the tracks, one folder each. *REV* holds the same tracks driven the other way |
 | *AUDIO/SFX* | the other cars, crashes, and voices |
 | *MISC*, *FONTS* | shared textures, menus, and fonts. Xbox and GameCube have the menus in *frontend* |

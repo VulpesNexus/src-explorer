@@ -26,6 +26,10 @@ class RecordView:
     reason: str = ""
 
 
+#: What a structure says of a part of the file and not of a value in it.
+SPANS = frozenset(("", "read", "carried"))
+
+
 def records(asset, *, limit: int = 50000) -> RecordView:
     """Return at most ``limit`` decoded fields without reopening the source.
 
@@ -37,12 +41,20 @@ def records(asset, *, limit: int = 50000) -> RecordView:
     root = getattr(asset, "outline", None)
     if root is None:
         return RecordView((), reason="SRC reads no values in this file.")
+    held = any(getattr(node, "fields", None) for node, _depth in root.walk())
     out = []
     stack = [(root, "")]
     while stack:
         node, parent = stack.pop()
         path = parent + "/" + str(node.label)
-        for key, value in (getattr(node, "fields", None) or {}).items():
+        fields = getattr(node, "fields", None) or {}
+        said = str(getattr(node, "detail", "") or "")
+        if held and not fields and not node.children and said not in SPANS:
+            # One value under its own name: the 1,900 texts of an assert table
+            # and the 31 points of a car stood in *Contents* alone, and the
+            # page showed how many there are (2026-12-24).
+            path, fields = parent, {node.label: said}
+        for key, value in fields.items():
             if len(out) == limit:
                 return RecordView(tuple(out), True, "The first %d values. Contents has the whole structure." % limit)
             if isinstance(value, bool):

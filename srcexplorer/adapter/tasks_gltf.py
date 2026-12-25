@@ -30,19 +30,27 @@ One conversion is the reader's. ``COLOR_0`` ends at 1.0 in Blender 5.2, which
 keeps every vertex color in bytes, also one a file states as a float of 1.5
 (measured). Burnout 1 and 2 light up to 1.99, and some later tracks go above
 1.0, so a face lit past full wears a brighter copy of the texture and a color
-that is as much darker (:meth:`_Looks._pick`). For the stored product the mean
-error by area is 0.0041, 0.0034, and 0.0094 of the display range on retail
-Burnout 1 ``EU3``, Burnout 2 ``APTL``, and Burnout 3 ``AS/C1_V1`` [measured
-2026-12-24]. What stays visible is a white line on a face that also reaches
-under a lamp: it is gray there.
+that is as much darker (:meth:`_Looks._pick`). The brighter copies have the hue
+of the light, or a white wall in warm light is cream (:meth:`_Looks._hue`), and
+a face that reaches from shade into such light is cut along lines of equal
+light, or a white line across it is gray (:meth:`_Looks.cut`). On the faces of
+two tracks where that showed most, the mean difference from the view fell from
+15.2 to 8.9 of 255 in Blender 5.2 [measured 2026-12-25].
+
+Two conversions more are in the pictures (``srcsdk.knowledge.filepictures``). A
+reader mixes linear light, and the game what a display shows, so a see-through
+picture states the alpha that comes out right over what stands around it. And a
+reader has one cutoff for a cut-out near and far, so the alpha around its edges
+is changed until one cutoff draws what the game does.
 
 Three things of a track cannot be the view's, because a file has no eye. The
 sky stands around the eye and the far scenery is shown from where the eye is:
 the first and the copies that lie over the track itself are written as hidden
 layers. What the sky then no longer does behind a wet road or a sea is worked
 into their pictures, and a far piece gives way where it lies over the track
-(``srcsdk.knowledge.stillscene``). A light that adds to what is behind it is
-written as a surface as opaque as it is bright, which is the nearest glTF comes.
+(``srcsdk.knowledge.stillscene``). And where the view draws what is see-through
+from the farthest to the nearest, each such part stands at its middle, the
+point by which Blender sorts it (:meth:`_Looks._middle`).
 
 Follows Part 1's rules: no Qt, no widget assumptions, frozen values out.
 """
@@ -51,6 +59,7 @@ from __future__ import annotations
 import os
 import time
 from collections import Counter
+from copy import copy
 from types import SimpleNamespace
 from typing import Any
 
@@ -60,7 +69,7 @@ from . import tasks_scene, tasks_track_scene, vocab
 
 bootstrap.import_sdk()
 
-from srcsdk.knowledge import materialstates                # noqa: E402
+from srcsdk.knowledge import filepictures, materialstates  # noqa: E402
 from srcsdk.model import gltf                              # noqa: E402
 
 EXPORT_LABEL = "Export 3D scene (glTF)…"
@@ -80,8 +89,21 @@ SHARED_STEMS = ("streamed", "static", "enviro", "propinst", "gamedata")
 
 #: How much brighter than the game's a texture is made for the faces that are
 #: lit past full, and the steps lighting and texels are counted in.
-GAINS = (1.0, 1.125, 1.25, 1.5, 1.75, 2.0)
+#: The steps are alike, for two faces that wear neighboring ones show it.
+GAINS = tuple(round(2.0 ** (k / 7.0), 3) for k in range(8))
+#: The gain of each channel of a picture that stays as it is. Light has a hue:
+#: a white wall in light of 1.9, 1.6, and 1.5 is white in the game, and was
+#: cream while one gain served the three (Burnout 1 ``USA2``, 2026-12-24). So
+#: the brighter copies of a picture have the hue of the strong light on it
+#: (:meth:`_Looks._hue`), one hue for all of them: with a gain of its own for
+#: each channel of a face, a wall was made of pink and green ones.
+PLAIN = (1.0,) * 3
 SHADE_STEPS, TEXEL_STEPS = 16, 48
+
+#: How far off a face may be on the mean, 0 to 1, before it is cut along its
+#: light: one step of 255. The mean hides much: at three steps the bright
+#: tiles of a red roof were green (Burnout 1 ``USA2``).
+CUT_LOSS = 0.004
 
 #: The least and the most a flat overlay is raised, in the game's units (a
 #: car is about 4.5 long, so meters), and the cosine a face is flat above.
@@ -149,10 +171,15 @@ def export_scene(asset: Any, outdir: str, content: Any = None,
         stem = _stem(path)
         if held.paint is not None and not held.paint.default:
             stem = "%s (%s)" % (stem, held.paint.name)
-    looks = _Looks(scene, data, held.materials, held.rasters,
-                   data.lift_light if brighten is None else brighten, left)
+    lifted = data.lift_light if brighten is None else brighten
+    looks = _Looks(scene, data, held.materials, held.rasters, lifted, left)
     if not looks.shown:
         raise ValueError(tasks_preview.NOTHING_SHOWN)
+    looks.by_distance = held.track and all(
+        rank is None for rank in data.submission_order or ())
+    cut = looks.cut()
+    if cut is not None:
+        scene, looks = cut, looks.wearing(cut)
     scene, laid = tasks_inview.laid_out(scene, looks.view)
     blob = gltf.standalone_glb(scene, looks.images, looks.of,
                                source_name=stem,
@@ -247,32 +274,51 @@ def _cutoff_for(alphas: Counter, cutoff: float | None) -> float:
     return round(min(gltf.ALPHA_CUTOFF, max(cutoff, share + ABOVE_SHARE)), 4)
 
 
-def _gain(shades: Counter, texels: Any, brighten: bool = False) -> float:
-    """How far the texture of a face is brightened to make room for lighting
-    above 1.0, which glTF's vertex color cannot state.
+def _lit(data: Any, corners) -> float:
+    """The mean baked light on a face, up to 1.0."""
+    return min(1.0, sum(data.colors[3 * i + k] for i in corners
+                        for k in range(3)) / 9.0)
 
-    ``shades`` counts the lighting of its corners in sixteenths and
-    ``texels`` samples its raster, 0..1. Brightening past white loses the
-    brightest texels as clamping loses the brightest light, so the gain is
-    the one of :data:`GAINS` that loses the least of the two together. With
-    ``brighten`` both multiply linear light and not display values.
+
+def _gain(shades: tuple, texels: Any, brighten: bool = False,
+          hue: tuple = PLAIN, known: dict | None = None) -> tuple:
+    """``(gain, loss)``: how far each channel of the texture of a face is
+    brightened to make room for lighting above 1.0, which glTF's vertex color
+    cannot state, and how far off the face still is on the mean, 0 to 1.
+
+    ``shades`` counts the lighting of its corners in sixteenths, one count a
+    channel, and ``texels`` samples its raster, 0..1. Brightening past white
+    loses the brightest texels as clamping loses the brightest light, so the
+    gain is the one of :data:`GAINS`, in the ``hue`` of the light, that loses
+    the least of the two together. With ``brighten`` both multiply linear light
+    and not display values. ``known`` keeps what one light loses at one gain,
+    for the next face that wears the picture.
     """
-    if max(shades, default=0) <= SHADE_STEPS:
-        return 1.0
+    if max(max(row, default=0) for row in shades) <= SHADE_STEPS:
+        return PLAIN, 0.0
     show = gltf.to_display if brighten else float
-    texels = [(gltf.to_linear(t) if brighten else t, n)
-              for t, n in Counter(texels).items()]
+    known = {} if known is None else known
+    if None not in known:
+        known[None] = [(gltf.to_linear(t) if brighten else t, n)
+                       for t, n in Counter(texels).items()]
+    texels = known[None]
 
-    def lost(gain: float) -> float:
-        total = 0.0
-        for step, count in shades.items():
+    def one(step: int, gain: float) -> float:
+        if (step, gain) not in known:
             shade = step / SHADE_STEPS
             lit = min(1.0, shade / gain)
-            total += count * sum(n * abs(show(min(1.0, t * shade))
-                                         - show(min(1.0, t * gain) * lit))
-                                 for t, n in texels)
-        return total
-    return min(GAINS, key=lost)
+            known[step, gain] = sum(
+                n * abs(show(min(1.0, t * shade))
+                        - show(min(1.0, t * gain) * lit)) for t, n in texels)
+        return known[step, gain]
+
+    def lost(gains: tuple) -> float:
+        return sum(count * one(step, gain) for row, gain in zip(shades, gains)
+                   for step, count in row.items())
+    best = min((tuple(max(1.0, round(g * h, 3)) for h in hue)
+                for g in GAINS), key=lost)
+    return best, lost(best) / max(1, sum(sum(row.values()) for row in shades)
+                                  * sum(n for _t, n in texels))
 
 
 def _lifts(data: Any) -> dict[int, float]:
@@ -370,6 +416,9 @@ class _Looks:
 
     #: The ground that lets the sky through, and the color of that sky.
     ground, below = frozenset(), None
+    #: Whether the view draws what is see-through from the farthest to the
+    #: nearest: a track of which no part has a rank, as those of Burnout 1.
+    by_distance = False
 
     def __init__(self, scene, data, materials, rasters,
                  brighten: bool = False, left: Any = None) -> None:
@@ -392,6 +441,12 @@ class _Looks:
         self._needed: dict[tuple, dict] = {}
         self._picked: dict[tuple, float] = {}
         self._steps: dict[tuple, Counter] = {}
+        self._shapes: dict[tuple, tuple] = {}
+        self._losses: dict[str, dict] = {}
+        self._gain_of: dict[tuple, tuple] = {}
+        self._places: dict[tuple, tuple] = {}
+        self._batches: dict | None = None
+        self._behind: Any = None
         self._shades = self._lighting()
         self.ground, self.below = tasks_inview.sky_ground(
             scene, self.view, self.rows, rasters)
@@ -409,7 +464,7 @@ class _Looks:
         for name in tuple(mesh.materials or ()) + ("",):
             if name in surfaces:
                 continue
-            gains = needed.get(name) or [1.0]
+            gains = needed.get(name) or [PLAIN]
             surfaces[name], fact = self._surface(part, name, prelit, not layer,
                                                  gains[0])
             if prelit:
@@ -422,12 +477,36 @@ class _Looks:
         paint = self._paint(part) if prelit else None
         if prelit:
             self._count(mesh, shade, bright, paint)
+        stand = None
+        if part.vehicle:
+            stand = ((0.0,) * 3 if self.view.vehicle else
+                     self.data.lineup[part.vehicle],
+                     self.scene.stored[index][1])
         return gltf.Look(name=part.label or mesh.name, group=_group(part),
-                         part=part.part_type, layer=layer, surfaces=surfaces,
+                         stand=stand, part=part.part_type, layer=layer, surfaces=surfaces,
                          shade=shade or None, lift=self.lifts.get(index, 0.0),
                          paint=paint, bright={name: tuple(rows) for name, rows
                                               in bright.items()} or None,
-                         pick=lambda name, t: self._pick(part, name, t))
+                         pick=lambda name, t: self._pick(part, name, t),
+                         middle=self._middle(part, surfaces))
+
+    def _middle(self, part, surfaces: dict) -> tuple | None:
+        """Where the node of a see-through part stands, or None for the origin
+        of the world: the center that the view sorts it by.
+
+        Blender draws see-through objects by their origins. The parts of a
+        track all had theirs in one place, and a wall far away was painted
+        over a near one (2026-12-25). In quarters: Qt's importer keeps six
+        digits of a place, and 1500.5078 was 1500.51. A part with a damaged
+        corner far out stays as it is: the rest of it would lose digits.
+        """
+        if not self.by_distance or not any(
+                surface.mode == "BLEND" for surface in surfaces.values()):
+            return None
+        if not all(abs(edge - at) < 4096.0 for end in (part.lo, part.hi)
+                   for edge, at in zip(end, part.center)):
+            return None
+        return tuple(round(c * 4.0) / 4.0 for c in part.center)
 
     def _paint(self, part) -> tuple | None:
         """The one color a copy wears in full where its shape has none, as in
@@ -439,10 +518,10 @@ class _Looks:
         return tuple(float(c) for c in color[:3]) if color else None
 
     def _surface(self, part, name: str, prelit: bool, shown: bool,
-                 bright: float = 1.0):
+                 bright: tuple = PLAIN):
         """``(gltf.Surface, (gain, base))`` for one material on one copy, with
-        its picture made ``bright`` times as bright. ``gain`` is 1.0 where
-        there is no picture."""
+        its picture made ``bright`` times as bright, channel by channel.
+        ``gain`` is :data:`PLAIN` where there is no picture."""
         row = self.rows.get(name)
         collision = part.role == "collision"
         raster = (self.rasters.get(name) if part.textured and not collision
@@ -458,14 +537,15 @@ class _Looks:
                    else part.opacity)
         tint = (None if part.tint is None or collision else
                 tuple(max(0.0, min(1.0, float(c))) for c in part.tint[:3]))
-        gain, words = 1.0, []
+        gain, words = PLAIN, []
         if raster is not None:
             fact = self._fact(name, row, raster)
-            gain = bright if prelit else 1.0
-            base = min(1.0, fact.light * gain)
+            gain = bright if prelit else PLAIN
+            base = tuple(min(1.0, fact.light * g) for g in gain)
             key, mode, cutoff = self._image(part, name, row, raster, gain,
                                             opacity)
-            rgb = tuple(gltf.linear_shade(c, base) for c in tint or (1.0,) * 3)
+            rgb = tuple(gltf.linear_shade(c, at) for c, at
+                        in zip(tint or (1.0,) * 3, base))
         else:
             key, mode, cutoff = None, "OPAQUE", None
             if collision:
@@ -487,28 +567,37 @@ class _Looks:
                                      .materials or ())):
                     self.plain.add(name)
             base = sum(rgb) / 3.0
-            rgb = tuple(gltf.to_linear(c) for c in rgb)
             words.append("average of its picture" if mirrors else "no texture")
         if name in self.ground and raster is not None:
             opacity = 1.0                       # worked into its picture
-        if gain > 1.0:
-            words.append("lit %.3g" % gain)
+        if gain != PLAIN:
+            words.append("lit %.3g" % max(gain))
+        solid = 1.0
         if opacity < 0.999:
-            mode, cutoff = "BLEND", None
             words.append("%d%% opaque" % round(opacity * 100))
-        else:
-            opacity = 1.0
+            mode, cutoff = "BLEND", None
+            if raster is None:              # else it is in its picture
+                solid = opacity
+                if not collision:
+                    made = filepictures.mixed(
+                        bytes(round(255.0 * min(1.0, c)) for c in rgb)
+                        + b"\xff", "over", (opacity,) * 256,
+                        *self._place(part, name), self.brighten)
+                    rgb, solid = (tuple(c / 255.0 for c in made[:3]),
+                                  made[3] / 255.0)
+        if raster is None:
+            rgb = tuple(gltf.to_linear(c) for c in rgb)
         title = name or "no material"
         return (gltf.Surface(
             name="%s (%s)" % (title, ", ".join(words)) if words and name
             else title,
-            texture=key, factor=rgb + (opacity,), mode=mode, cutoff=cutoff,
+            texture=key, factor=rgb + (solid,), mode=mode, cutoff=cutoff,
             unlit=prelit, double_sided=getattr(part.draw_state,
                                                "cull_backfaces", None) is not True,
             wrap=self.data.material_wrap.get(name, ("repeat", "repeat"))),
             (gain, None if self.brighten else base))
 
-    def _image(self, part, name: str, row, raster, gain: float,
+    def _image(self, part, name: str, row, raster, gain: tuple,
                opacity: float) -> tuple:
         """``(image key, alphaMode, alphaCutoff)`` for one textured draw.
 
@@ -516,15 +605,16 @@ class _Looks:
         drawn, an opaque or cut-out draw paints the rest solid, and what is
         left of the alpha is multiplied by the copy's opacity. glTF says the
         first two with ``MASK``; where opacity or a blend has to be stated as
-        well, they are worked into the image's own alpha.
+        well, they are worked into the picture (``filepictures.mixed``).
         """
         fact = self._fact(name, row, raster)
         mode, cutoff = draw_alpha(part, row)
         state_ = getattr(part, "draw_state", None)
         equation = getattr(state_, "equation", "")
         if equation in ("add", "subtract"):
-            return self._glow(name, raster, gain, equation,
-                              state_.reads_texture_alpha), "BLEND", None
+            return self._mixed(part, name, raster, gain, equation, [
+                opacity * (a / 255.0 if state_.reads_texture_alpha else 1.0)
+                for a in range(256)]), "BLEND", None
         if row is not None and not row.alpha_is_coverage:
             mode, cutoff = "OPAQUE", None
         elif not mode:
@@ -535,42 +625,123 @@ class _Looks:
                               mode == "BLEND"), "OPAQUE", None
         if opacity >= 0.999 and mode != "BLEND":
             if mode == "MASK" and materialstates.is_shape(raster[2]):
-                cutoff = _cutoff_for(fact.alphas, cutoff)
+                shape, cutoff = self._shape(name, raster, fact.alphas, cutoff)
+                return self._keep(name, raster, gain, None, shape), mode, cutoff
             return self._keep(name, raster, gain, None), mode, cutoff
         cut = 0 if cutoff is None else cutoff * 255.0
         table = bytes(0 if a < cut else a if mode == "BLEND" else 255
                       for a in range(256))
-        if all(table[a] == 255 for a in fact.alphas):
-            # Solid wherever it is drawn: opaque, unless the copy is not.
+        if opacity >= 0.999 and all(table[a] == 255 for a in fact.alphas):
             return self._keep(name, raster, gain, b"\xff" * 256), "OPAQUE", None
-        if all(table[a] == a for a in fact.alphas):
-            table = None
-        return self._keep(name, raster, gain, table), "BLEND", None
+        return self._mixed(part, name, raster, gain, "over", [
+            opacity * a / 255.0 for a in table]), "BLEND", None
 
-    def _glow(self, name: str, raster, gain: float, equation: str,
-              reads_alpha: bool) -> str:
-        """The key of a picture that adds light, or takes it away: as opaque
-        as its brightest channel, in its own hue (black for a shade)."""
-        key = " · ".join([name, "%.3f" % gain,
-                          "glow" if equation == "add" else "shade"])
+    def _mixed(self, part, name: str, raster, gain: tuple, equation: str,
+               shares: list) -> str:
+        """The key of a picture that is mixed with what is behind it, adds to
+        it, or takes from it, made for a reader that mixes linear light."""
+        light, ground = self._place(part, name)
+        if gain != PLAIN:
+            light = gain
+        used = self._fact(name, self.rows.get(name), raster).alphas
+        key = (name, gain, equation, light, ground,
+               tuple(round(shares[a], 4) for a in sorted(used)))
         if key not in self.images:
             width, height, rgba = raster
-            out = glowing(rgba, equation, reads_alpha,
-                          self._brighter(1.0, gain))
             row = self.rows.get(name)
-            label = (row.texture if row is not None else "") or name
+            if row is not None and row.doubled:
+                rgba, twice = bytearray(rgba), bytes(
+                    min(255, 2 * c) for c in range(256))
+                for channel in range(3):
+                    rgba[channel::4] = bytes(rgba[channel::4]).translate(twice)
+            word = {"over": "see-through", "add": "glow"}.get(equation, "shade")
+            made = sum(k[0] == name for k in self.images if type(k) is tuple)
             self.images[key] = SimpleNamespace(
-                label="%s (%s)" % (label, key.rsplit(" ", 1)[-1]),
-                width=width, height=height, rgba=out)
+                label="%s (%s%s)" % (
+                    (row.texture if row is not None else "") or name, word,
+                    " %d" % (made + 1) if made else ""),
+                width=width, height=height, rgba=filepictures.mixed(
+                    bytes(rgba), equation, shares, light, ground,
+                    self.brighten, gain))
         return key
 
-    def _over(self, name: str, raster, gain: float, opacity: float,
+    def _place(self, part, name: str) -> tuple:
+        """``(light, ground)`` of what wears a material on one mesh: the baked
+        light on it, up to 1.0, and how bright what stands around it is as the
+        view shows it. All copies of a mesh share one answer, for they share
+        the mesh in the file."""
+        key = part.mesh_index, self._paint(part), name
+        if key not in self._places:
+            data, lit = self.data, part.prelit and part.role != "collision"
+            light = faces = 0
+            places = []
+            for batch in self._worn().get(key[:1] + key[2:], ()):
+                other = self.parts[batch.part]
+                if self._paint(other) != key[1]:
+                    continue
+                run = data.indices[batch.start:batch.start + batch.count]
+                step = 3 * (len(run) // 3 // 64 | 1)
+                for k in range(0, len(run) - 2, step):
+                    corners = run[k:k + 3]
+                    places.append(tuple(sum(
+                        data.positions[3 * i + axis] for i in corners) / 3.0
+                        for axis in range(3)))
+                    if lit:
+                        light += _lit(data, corners)
+                        faces += 1
+            behind = self._solid().at(places)
+            self._places[key] = (
+                filepictures.stepped(light / faces if faces else 1.0),
+                filepictures.stepped(filepictures.ANYTHING if behind is None
+                                     else behind))
+        return self._places[key]
+
+    def _worn(self) -> dict:
+        """The batches of triangles by mesh and material."""
+        if self._batches is None:
+            self._batches = {}
+            for batch in self.data.batches:
+                part = self.parts.get(batch.part)
+                if batch.kind == "tri" and part is not None:
+                    self._batches.setdefault(
+                        (part.mesh_index, batch.material), []).append(batch)
+        return self._batches
+
+    def _solid(self) -> Any:
+        """How bright the solid, shown parts of the scene are, by place."""
+        if self._behind is None:
+            data, self._behind = self.data, filepictures.Behind()
+            points = data.positions
+            for batch in data.batches:
+                part, name = self.parts.get(batch.part), batch.material
+                raster = self.rasters.get(name)
+                if (batch.kind != "tri" or part is None or raster is None
+                        or part.role in ("collision", "sky")
+                        or part.opacity < 0.999
+                        or part.index not in self.shown
+                        or getattr(getattr(part, "draw_state", None),
+                                   "equation", "") not in ("", "replace")):
+                    continue
+                texels = self._fact(name, self.rows.get(name), raster).texels
+                mean = (sum(t * n for t, n in texels.items())
+                        / max(1, sum(texels.values())))
+                run = data.indices[batch.start:batch.start + batch.count]
+                step = len(run) // 3 // 48 | 1
+                for k in range(0, len(run) - 2, 3 * step):
+                    corners = run[k:k + 3]
+                    light = _lit(data, corners) if part.prelit else 1.0
+                    self._behind.add(
+                        [points[3 * i:3 * i + 3] for i in corners],
+                        gltf.to_display(light * gltf.to_linear(mean))
+                        if self.brighten else light * mean, step)
+        return self._behind
+
+    def _over(self, name: str, raster, gain: tuple, opacity: float,
               reads_alpha: bool) -> str:
         """The key of the picture of a wet road or a sea: solid, over what the
         sky shows below the horizon. That color is not lit by the lighting of
         the surface, which the reader multiplies in, so it is divided by it."""
-        key = "%s · over the sky %d%% %.3f" % (name, round(opacity * 100),
-                                               gain)
+        key = "%s · over the sky %d%% %s" % (name, round(opacity * 100), gain)
         if key not in self.images:
             width, height, rgba = raster
             shades = self._shades.get(name)
@@ -578,14 +749,16 @@ class _Looks:
                      / SHADE_STEPS / sum(shades.values()) if shades else 1.0)
             behind = [c * 255.0 / max(light, 1.0 / SHADE_STEPS)
                       for c in self.below]
-            bright = self._brighter(1.0, gain)
-            out = bytearray(b"\xff" * len(rgba))
+            bright = [self._brighter(1.0, g) for g in gain]
+            out, made = bytearray(len(rgba)), {}
             for i in range(0, len(rgba), 4):
-                share = opacity * (rgba[i + 3] / 255.0 if reads_alpha else 1.0)
-                for k in range(3):
-                    out[i + k] = min(255, int(bright[min(255, int(
-                        rgba[i + k] * share + behind[k] * (1.0 - share)
-                        + 0.5))] + 0.5))
+                texel = rgba[i:i + 4]
+                if texel not in made:
+                    share = opacity * (texel[3] / 255.0 if reads_alpha else 1.0)
+                    made[texel] = bytes(min(255, int(bright[k][min(255, int(
+                        texel[k] * share + behind[k] * (1.0 - share)
+                        + 0.5))] + 0.5)) for k in range(3)) + b"\xff"
+                out[i:i + 4] = made[texel]
             row = self.rows.get(name)
             label = (row.texture if row is not None else "") or name
             self.images[key] = SimpleNamespace(
@@ -601,8 +774,24 @@ class _Looks:
         return [255.0 * gltf.to_display(gain * gltf.to_linear(
             c * scale / 255.0)) for c in range(256)]
 
-    def _keep(self, name: str, raster, gain: float, alpha) -> str:
-        """The key of this raster drawn this way, made on first use."""
+    def _shape(self, name: str, raster, alphas: Counter, cutoff) -> tuple:
+        """``(alpha, cutoff)`` of a cut-out whose alpha is on or off; the
+        first is None where the picture stays as it is."""
+        far = _cutoff_for(alphas, cutoff)
+        key = name, cutoff
+        if key not in self._shapes:
+            width, height, rgba = raster
+            alpha = bytes(rgba[3::4])
+            wrap = self.data.material_wrap.get(name, ("repeat", "repeat"))
+            made, at = filepictures.cut_shape(
+                width, height, alpha, far if cutoff is None else cutoff, far,
+                tuple(way == "repeat" for way in wrap))
+            self._shapes[key] = (None if made == alpha else made, round(at, 4))
+        return self._shapes[key]
+
+    def _keep(self, name: str, raster, gain: tuple, alpha, shape=None) -> str:
+        """The key of this raster drawn this way, made on first use. ``alpha``
+        changes its alpha value by value, and ``shape`` is a whole one."""
         row = self.rows.get(name)
         double = bool(row is not None and row.doubled)
         words = []
@@ -611,19 +800,26 @@ class _Looks:
             alpha = None
         if alpha is not None:
             words.append("opaque" if alpha == b"\xff" * 256 else "cut out")
-        if gain > 1.0:
-            words.append("brightened %.3g" % gain)
+        if shape is not None:
+            words.append("edges for one cutoff")
+        if gain != PLAIN:
+            words.append("brightened " + ", ".join(
+                "%.3g" % g for g in (gain if len(set(gain)) > 1 else gain[:1])))
         key = " · ".join([name] + words)
         if key not in self.images:
             width, height, rgba = raster
-            if double or gain > 1.0 or alpha is not None:
+            if (double or gain != PLAIN or alpha is not None
+                    or shape is not None):
                 rgba = bytearray(rgba)
-                light = bytes(min(255, int(round(c))) for c in
-                              self._brighter(2.0 if double else 1.0, gain))
                 for channel in range(3):
+                    light = bytes(min(255, int(round(c))) for c in
+                                  self._brighter(2.0 if double else 1.0,
+                                                 gain[channel]))
                     rgba[channel::4] = bytes(rgba[channel::4]).translate(light)
                 if alpha is not None:
                     rgba[3::4] = bytes(rgba[3::4]).translate(alpha)
+                if shape is not None:
+                    rgba[3::4] = shape
             label = (row.texture if row is not None else "") or name
             self.images[key] = SimpleNamespace(
                 label=" ".join([label] + ["(%s)" % w for w in words]),
@@ -660,7 +856,7 @@ class _Looks:
                                for t in texels))
         return got
 
-    def _gains(self, part) -> dict[str, list[float]]:
+    def _gains(self, part) -> dict[str, list[tuple]]:
         """The :data:`GAINS` the faces of one copy call for, by material,
         rising."""
         key = part.mesh_index, self._paint(part)
@@ -680,8 +876,8 @@ class _Looks:
                                  for name, gains in needed.items()}
         return self._needed[key]
 
-    def _pick(self, part, name: str, t) -> float:
-        """The gain of one face.
+    def _pick(self, part, name: str, t) -> tuple:
+        """The gain of one face, channel by channel.
 
         By face, and not one for a whole texture: lamps light a few meters of
         Airport's road at 1.9, and brightened for those its white lines were
@@ -693,21 +889,82 @@ class _Looks:
         elif max(t[:3]) < len(mesh.colors):
             lights, unity = [mesh.colors[i] for i in t[:3]], mesh.color_unity
         else:
-            return 1.0
-        steps = tuple(sorted(round(max(0.0, max(c[:3])) * SHADE_STEPS / unity)
-                             for c in lights))
+            return PLAIN
+        key = name, unity, *map(tuple, lights)
+        if key not in self._gain_of:
+            self._gain_of[key] = self._picking(name, lights, unity)[0]
+        return self._gain_of[key]
+
+    def _picking(self, name: str, lights, unity: float) -> tuple:
+        """``(gain, loss)`` of a face whose corners are lit so."""
         raster = self.rasters.get(name)
-        if raster is None or steps[-1] <= SHADE_STEPS:
-            return 1.0
+        if raster is None or max(max(c[:3]) for c in lights) <= unity:
+            return PLAIN, 0.0
+        steps = tuple(tuple(sorted(
+            round(max(0.0, c[k]) * SHADE_STEPS / unity) for c in lights))
+            for k in range(3))
         if (name, steps) not in self._picked:
             self._picked[name, steps] = _gain(
-                Counter(steps), self._fact(name, self.rows.get(name),
-                                           raster).texels, self.brighten)
+                tuple(Counter(row) for row in steps),
+                self._fact(name, self.rows.get(name), raster).texels,
+                self.brighten, self._hue(name),
+                self._losses.setdefault(name, {}))
         return self._picked[name, steps]
+
+    def _hue(self, name: str) -> tuple:
+        """The hue of the light above 1.0 on what wears a material: how strong
+        each channel is, the strongest being 1.0."""
+        total = self._strong.get(name)
+        most = max(total) if total else 0.0
+        return tuple(v / most for v in total) if most else PLAIN
+
+    def wearing(self, scene: Any) -> "_Looks":
+        """The same looks for ``scene``, the one :meth:`cut` answered: only
+        its faces are others."""
+        looks = copy(self)
+        looks.scene, looks._needed, looks._steps = scene, {}, {}
+        return looks
+
+    def cut(self) -> Any:
+        """The scene with every face cut that reaches from shade into light
+        past white and that no one picture can serve, or None where there is
+        none (``filepictures.cut_by_light``)."""
+        meshes, done = list(self.scene.meshes), {}
+        for index in sorted(self.shown):
+            part = self.parts[index]
+            mesh = self.scene.meshes[part.mesh_index]
+            if (part.mesh_index in done or not part.prelit
+                    or part.role == "collision" or not mesh.colors
+                    or max(self._steps_of(part), default=0) <= SHADE_STEPS):
+                continue
+            done[part.mesh_index] = faces = set()
+            strong = [max(c[:3]) for c in mesh.colors]
+            for k, t in enumerate(mesh.triangles):
+                i, j, n, slot = t
+                if max(i, j, n) >= len(strong):
+                    continue
+                most = max(strong[i], strong[j], strong[n])
+                if (most <= mesh.color_unity
+                        or min(strong[i], strong[j], strong[n]) >= most * 0.95):
+                    continue
+                lights = [mesh.colors[i], mesh.colors[j], mesh.colors[n]]
+                name = (mesh.materials[slot] if isinstance(slot, int)
+                        and 0 <= slot < len(mesh.materials) else "")
+                if self._picking(name, lights, mesh.color_unity)[1] > CUT_LOSS:
+                    faces.add(k)
+            if faces:
+                meshes[part.mesh_index] = filepictures.cut_by_light(
+                    mesh, faces, GAINS[:-1])
+        if not any(done.values()):
+            return None
+        scene = copy(self.scene)
+        scene.meshes = meshes
+        return scene
 
     def _lighting(self) -> dict[str, Counter]:
         """Each material's vertex lighting, counted in sixteenths of 1.0."""
         out: dict[str, Counter] = {}
+        self._strong: dict[str, list] = {}
         seen = set()
         for part in self.data.parts:
             key = part.mesh_index, self._paint(part)
@@ -715,9 +972,23 @@ class _Looks:
                 continue
             seen.add(key)
             steps = self._steps_of(part)
-            for name in self.scene.meshes[part.mesh_index].materials or ():
+            mesh, strong = self.scene.meshes[part.mesh_index], [0.0] * 3
+            if max(steps, default=0) > SHADE_STEPS:
+                paint, unity = key[1], mesh.color_unity
+                if paint is not None:
+                    strong = list(paint)
+                else:
+                    for c in mesh.colors:
+                        if max(c[:3]) > unity:
+                            for k in range(3):
+                                strong[k] += c[k] / unity
+            for name in mesh.materials or ():
                 if steps:
                     out.setdefault(name, Counter()).update(steps)
+                if any(strong):
+                    held = self._strong.setdefault(name, [0.0] * 3)
+                    for k in range(3):
+                        held[k] += strong[k]
         return out
 
     def _steps_of(self, part) -> Counter:
@@ -736,16 +1007,18 @@ class _Looks:
     def _count(self, mesh, shade: dict, bright: dict,
                paint: tuple | None) -> None:
         """How many vertices are lit beyond what their file can state."""
-        gain = max([g for g, _base in shade.values()]
-                   + [row[0] for rows in bright.values() for row in rows],
-                   default=1.0)
+        gain = [max(row) for row in zip(
+            PLAIN, *(g for g, _base in shade.values()),
+            *(row[0] for rows in bright.values() for row in rows))]
         if paint is not None:
             self.lit += len(mesh.vertices)
-            self.beyond += len(mesh.vertices) * (max(paint) > gain * 1.01)
+            self.beyond += len(mesh.vertices) * any(
+                c > g * 1.01 for c, g in zip(paint, gain))
             return
         self.lit += len(mesh.colors)
-        limit = mesh.color_unity * gain * 1.01
-        self.beyond += sum(1 for c in mesh.colors if max(c[:3]) > limit)
+        r, g, b = (mesh.color_unity * v * 1.01 for v in gain)
+        self.beyond += sum(1 for c in mesh.colors
+                           if c[0] > r or c[1] > g or c[2] > b)
 
     # -- what a person has to be told --------------------------------------
     def notes(self, laid: int = 0) -> list[str]:
@@ -778,7 +1051,7 @@ class _Looks:
             out.append("The baked light is brightened, as in the view. To "
                        "export it as the file stores it, turn off Brighten "
                        "baked light first.")
-        if any(gain > 1.0 for gain in self._picked.values()):
+        if any(gain != PLAIN for gain, _loss in self._picked.values()):
             out.append("What the game lights past white wears a brighter copy "
                        "of its texture, named for how much brighter.")
         if self.beyond:
@@ -820,10 +1093,10 @@ class _Looks:
 
 
 def _group(part: Any) -> str:
-    """The parent a copy is listed under: the SDK's group, else its object
-    role, else the head of its address (``unit12/mesh3``,
+    """The parent a copy is listed under: its vehicle in a file of many, the
+    SDK's group, else its object role, else the head of its address (``unit12/mesh3``,
     ``eTS_Prelit[unit0/mesh0]``)."""
-    if part.group or part.role:
-        return part.group or part.role
+    if part.vehicle or part.group or part.role:
+        return part.vehicle or part.group or part.role
     head = part.label.split("[", 1)[0].split("/", 1)[0].strip()
     return head if head != part.label.strip() else ""

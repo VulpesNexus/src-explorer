@@ -121,7 +121,7 @@ WINDOWS = os.name == "nt"
 #: What Blender's own launcher is called. It sits beside `blender.exe` in every
 #: Windows install and is deliberately **not** a launch target: it re-launches
 #: and returns, so a `--python` script handed to it never runs (blendercap says
-#: the same thing and owns the reason). It is recognised here only so that a
+#: the same thing and owns the reason). It is recognized here only so that a
 #: PATH entry or a file association naming it can be answered with the
 #: `blender.exe` beside it instead of with silence.
 LAUNCHER = "blender-launcher.exe"

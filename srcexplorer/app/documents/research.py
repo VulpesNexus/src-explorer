@@ -22,6 +22,7 @@ Two rules this page keeps that the current Explorer's Advanced tabs did not:
 from __future__ import annotations
 
 import os
+import re
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QSplitter, QSizePolicy, QTabWidget, QVBoxLayout, QWidget
@@ -52,7 +53,7 @@ from .base import DocumentContext, Page
 #:
 #: All of them stay: what this pane is for, what it needs that this release
 #: does not ship, and where the log it points at is. The one that names
-#: a backend behaviour -- nothing is hashed until you ask -- is about
+#: a backend behavior -- nothing is hashed until you ask -- is about
 #: what THIS pane will not do to your disc when you open it.
 SHELL_SENTENCES = {
     "nothing": "Open a file and its bytes, spans, and evidence appear here. "
@@ -226,6 +227,12 @@ def _spans(ctx: DocumentContext, asset) -> QWidget:
                         stretch_column=5, max_height=260))
 
 
+#: The grades of the ledger's one line; its table has the words beside them.
+GRADES = {"OBS": "observed", "SUP": "strongly supported", "INF": "inferred",
+          "SPEC": "speculative", "UNK": "unknown"}
+_GRADE = re.compile(r"\b(%s)\b" % "|".join(GRADES))
+
+
 def _evidence(ctx: DocumentContext, asset) -> QWidget:
     from ...adapter import tasks_inspect                        # noqa: PLC0415
     rows = tasks_inspect.evidence_rows(asset)
@@ -240,9 +247,10 @@ def _evidence(ctx: DocumentContext, asset) -> QWidget:
                             filterable=len(rows) > 12, stretch_column=3,
                             max_height=240)), 1)
     if summary:
-        lay.addWidget(_prose("Ledger: %s%s" %
-                              (summary, " · weakest link %s" % weakest
-                               if weakest else ""), ctx, small=True))
+        said = "Ledger: %s%s" % (summary, " · weakest link %s" % weakest
+                                 if weakest else "")
+        lay.addWidget(_prose(_GRADE.sub(lambda m: GRADES[m[0]], said), ctx,
+                             small=True))
     return box
 
 

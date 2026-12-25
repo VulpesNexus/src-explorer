@@ -124,7 +124,7 @@ _label(EXPLORE, "srcexplorer.view3d", """
     viewport""")
 
 _label(EXPLORE, "srcexplorer.theme", """
-    . assets contrast docgen icons icons.demo icons.icons qss tokens""")
+    . appicon assets contrast docgen icons icons.demo icons.icons qss tokens""")
 _label(AUTHOR, "srcexplorer.theme", "gallery gallery_sections")
 
 _label(EXPLORE, "srcexplorer.testing",

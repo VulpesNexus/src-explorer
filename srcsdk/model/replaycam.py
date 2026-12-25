@@ -238,11 +238,11 @@ CORPUS_FOV = 62.44
 
 
 #: Retail intros run about 720 frames over two to four cuts, at a median camera
-#: pace of 0.05-2 metres per frame across the 30 PS2 tracks. These three
+#: pace of 0.05-2 meters per frame across the 30 PS2 tracks. These three
 #: framings are a default for a generated reel, not Criterion's editing.
 INTRO_FRAMINGS = ((8.0, 18.0, 0.0), (3.0, 14.0, 7.0), (14.0, 26.0, -5.0))
 INTRO_PACE = 1.0
-#: Metres either side of a sample used for its heading, so a sharp route corner
+#: Meters either side of a sample used for its heading, so a sharp route corner
 #: turns the camera over a second or two rather than in one frame.
 INTRO_SMOOTHING = 40.0
 

@@ -1265,7 +1265,7 @@ def describe(path):
     if f is not None:
         return (f.label, f.subsystem, f.note, "extension")
     # A `_BY_RULE` role outranks the registry only where the registry says
-    # no more than "a mixture" or "unknown"; an extension it RECOGNISES as a
+    # no more than "a mixture" or "unknown"; an extension it RECOGNIZES as a
     # format (an EA BIGF archive, an AFS archive) keeps that answer.
     from . import formatregistry           # local: formatregistry imports nothing here
     rec = formatregistry.get(ext)

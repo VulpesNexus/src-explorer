@@ -139,6 +139,7 @@ from ..core import provenance
 from ..core import spans as spans_mod
 from ..core.outline import OutlineNode
 from ..model import assetcapability as cap_mod
+from ..model import lineup
 from ..model import mesh as mesh_mod
 from ..model import ps2mesh
 from ..model import rwinstance
@@ -619,6 +620,11 @@ FAMILY_CAPABILITY = {
 }
 
 
+#: Why a damaged library is read and never written.
+DAMAGED = ("some of this file's pointers lead nowhere: it is damaged or cut "
+           "short, so what can be read is shown and nothing is written")
+
+
 def capability(lib):
     """What can be done with *this* library. One owner for the whole answer.
 
@@ -665,6 +671,9 @@ def capability(lib):
 
     cap.reach(cap_mod.PROJECT, row["geometry"],
               "" if row["geometry"] else row["why"])
+    if lib.damaged:
+        row = dict(row, edits=False, exports=False, round_trips=False,
+                   why=DAMAGED)
     cap.reach(cap_mod.EDIT, row["edits"], "" if row["edits"] else row["why"])
     cap.reach(cap_mod.EXPORT, row["exports"],
               "" if row["exports"] else row["why"])
@@ -714,9 +723,14 @@ def platform_of_blob(blob):
     and 6 of 6 Xbox libraries, and 20 more declare no family at all -- the
     Generation 0 libraries, which have no version word and leave it zero.
     Those get `""`, because `revision_family` refuses to read an absent
-    declaration as the smallest revision and this must not undo that.
+    declaration as the smallest revision and this must not undo that. The three
+    of them for GameCube say it another way since 2026-12-25: their table is 36
+    addresses of that console's memory. One opened outside its game was called
+    a PlayStation 2 file.
     """
     e = _endian_of(blob)
+    if e is None and _gen0_gc_shape(blob, GC_SPARED):
+        return "gc"
     if e is None or len(blob) < OFF_VERSION + 4:
         return ""
     version = struct.unpack_from(e + "I", blob, OFF_VERSION)[0]
@@ -1103,24 +1117,34 @@ GC_RAM_LO, GC_RAM_HI = 0x80000000, 0x81800000
 #: are 2-18 and 19-35, not two tables of eighteen vehicles.
 GEN0_GC_TABLE = 36
 
+#: How many of them may be anything in a file that is damaged or cut short.
+GC_SPARED = 3
 
-def _gen0_gc_shape(blob):
+
+def _gen0_gc_shape(blob, spared=0):
     """Is this a relocated *GameCube* Generation 0 traffic library?
 
-    Identification and supported decoding are separate. The exact measured
-    payload is decoded by gctra; a matching shape with an unknown digest is
-    identified but explicitly withheld from that bounded decoder.
+    Identification and supported decoding are separate: `gctra` reads what
+    this names, and refuses it where the targets of the table are not clumps.
 
     The test claims only what it measures: the leading table is 36 non-zero
     words, every one a plausible MEM1 address, and they span less than the
     file. Only the separately verified container reader asserts their targets.
+    `spared` words may be anything, for a file that is known to be a library
+    and may be damaged.
     """
     if len(blob) < 4 * GEN0_GC_TABLE:
         return False
     words = struct.unpack_from(">%dI" % GEN0_GC_TABLE, blob, 0)
-    if not all(GC_RAM_LO <= w < GC_RAM_HI for w in words):
-        return False
-    return (max(words) - min(words)) < len(blob)
+    words = sorted(w for w in words if GC_RAM_LO <= w < GC_RAM_HI)
+    most = GEN0_GC_TABLE - spared
+    return any(last - first < len(blob) for first, last in
+               zip(words, words[most - 1:]))
+
+
+#: How much has to be where a base says before one is believed that does not
+#: satisfy every pointer.
+BASE_WITNESSES = 3
 
 
 def _gen0_endian(blob):
@@ -1139,8 +1163,9 @@ def _gen0_endian(blob):
     return None
 
 
-def _gen0_base(blob, endian):
-    """The relocation base of a Generation 0 library, or None.
+def _gen0_base(blob, endian, spared=False):
+    """The relocation base of a Generation 0 library, or None. `spared`: half
+    of the slots may lead elsewhere, in a file that is damaged or cut short.
 
     Two conditions, and the second is the one that makes this a measurement
     rather than a guess. The first fixes a *candidate*: word 0 points at the
@@ -1166,13 +1191,10 @@ def _gen0_base(blob, endian):
             ptr, = struct.unpack_from(endian + "I", blob, at)
             if ptr:
                 slots.append(ptr)
-    if not slots:
-        return None
-    for ptr in slots:
-        off = ptr - base
-        if not (0 <= off < n) or not rwinstance.is_clump(blob, endian, off):
-            return None
-    return base
+    good = sum(rwinstance.is_clump(blob, endian, ptr - base) for ptr in slots)
+    if spared:
+        return base if good >= max(BASE_WITNESSES, len(slots) / 2) else None
+    return base if slots and good == len(slots) else None
 
 
 class TrafficLibrary(object):
@@ -1190,6 +1212,9 @@ class TrafficLibrary(object):
         self.record_size = SIZEOF_RECORD
         self.header_size = SIZEOF_HEADER
         self.base = None                # solved load address, or None
+        #: Some of its pointers lead nowhere, and `base` is the one the rest
+        #: agree on. What they lead to is shown, and nothing is written.
+        self.damaged = False
         self.models = []
         self.records_refused = None     # why, when the family is not decodable
         self.gc_native = None          # read-only container/local geometry, not an assembled vehicle
@@ -1256,6 +1281,13 @@ class TrafficLibrary(object):
         off = pointer - self.base
         return off if 0 <= off < len(self.blob) else None
 
+    def rel(self, pointer):
+        """`offset_of` as `model.rwinstance` asks for it: -1 for one that is
+        not in range. It was given None, so that one bad pointer in one
+        vehicle ended the picture of all (2026-12-25)."""
+        off = self.offset_of(pointer)
+        return -1 if off is None else off
+
 
 def solve_base(blob, endian, pointers, header_size=SIZEOF_HEADER):
     """Recover the load address from the file's own pointers.
@@ -1277,6 +1309,30 @@ def solve_base(blob, endian, pointers, header_size=SIZEOF_HEADER):
     if all(0 <= p - base < n for p in live):
         return base
     return None
+
+
+def likely_base(lib, pointers):
+    """The load base of a Generation 1 library that is damaged or cut short.
+
+    `solve_base` wants every pointer inside the file. So one damaged record of
+    26, or a file a thousandth too short, hid every vehicle in it (2026-12-25).
+    Here the textures are the witness: under the right base each record leads
+    to an `RwTexture` with a name and a raster. Measured on the ten libraries
+    held and on 30 damaged copies: 24 or 25 records do under the right base,
+    fewer in a cut file, and none under any other.
+    """
+    found = []
+    for base in sorted({p - lib.header_size for p in pointers
+                        if p > lib.header_size}):
+        lib.base = base
+        found.append((sum(_texture_at(lib, m.texture, "skin") is not None
+                          for m in lib.models), base))
+    lib.base = None
+    found = sorted(found)[-2:]
+    if not found or found[-1][0] < BASE_WITNESSES or (
+            len(found) == 2 and found[0][0] == found[1][0]):
+        return None
+    return found[-1][1]
 
 
 @register
@@ -1393,6 +1449,9 @@ class TraCodec(Codec):
         if family == FAMILY_GC:
             ptrs.append(lib.wheel_texture)
         lib.base = solve_base(blob, endian, ptrs, lib.header_size)
+        if lib.base is None:
+            lib.base = likely_base(lib, ptrs)
+            lib.damaged = lib.base is not None
         self._read_textures(lib)
         return lib
 
@@ -1434,8 +1493,12 @@ class TraCodec(Codec):
         this codec something else still gets a message about what was tested.
         """
         endian = _gen0_endian(blob)
+        spared = endian is None and len(blob) >= GEN0_SIZEOF_HEADER and \
+            _gen0_base(blob, "<", True) is not None
+        if spared:
+            endian = "<"
         if endian is None:
-            if _gen0_gc_shape(blob):
+            if _gen0_gc_shape(blob, GC_SPARED):
                 lib = TrafficLibrary(blob)
                 lib.endian = ">"
                 lib.declared_family = FAMILY_GEN0_GC
@@ -1459,7 +1522,8 @@ class TraCodec(Codec):
         lib.endian = endian
         lib.declared_family = (FAMILY_GEN0_GC if endian == ">"
                                else FAMILY_GEN0_PS2)
-        lib.base = _gen0_base(blob, endian)
+        lib.base = _gen0_base(blob, endian, spared)
+        lib.damaged = spared
         u32 = lambda o: struct.unpack_from(endian + "I", blob, o)[0]
 
         lib.gen0_textures = collections.OrderedDict((
@@ -1594,9 +1658,11 @@ class TraCodec(Codec):
                    claim="tra.header")
             return c.count("models", 0).done()
 
-        c.error(lib.base is not None, "BASE",
-                "no load base satisfies every declared pointer, so this file's "
-                "relocation could not be solved", claim="tra.base")
+        c.error(lib.base is not None and not lib.damaged, "BASE",
+                "no load base satisfies every declared pointer, so " + (
+                    "what the others lead to is shown" if lib.damaged else
+                    "this file's relocation could not be solved"),
+                claim="tra.base")
         c.error(len(lib.models) == NUM_MODELS, "COUNT",
                 "expected %d TrafficCarStructure records, read %d"
                 % (NUM_MODELS, len(lib.models)), claim="tra.header")
@@ -1667,8 +1733,8 @@ class TraCodec(Codec):
             if not m.populated:
                 continue
             for level in range(NUM_LOD_LEVELS):
-                for k in range(m.num_flying_objects[level]):
-                    if k < MAX_FLYING and m.flying_matrices[k] is None:
+                for k in held(lib, KIND_FLYING, m.num_flying_objects[level]):
+                    if m.flying_matrices[k] is None:
                         missing.append("%s[%d]" % (m.short_name, k))
         c.error(not missing, "FLYING_PLACEMENT",
                 "%s could only be drawn at the vehicle origin: %s"
@@ -1759,6 +1825,11 @@ class TraCodec(Codec):
             odd = [m.short_name for m in lib.models if not m.atomics]
             c.error(not odd, "GC_CLUMPS", "no geometry decoded for %s"
                     % ", ".join(odd), claim="tra.header")
+            lost = lib.gc_native.get("damaged") or ()
+            c.error(not lost, "GC_DAMAGED", "%s of the vehicles cannot be "
+                    "read (%s)" % (counted(len(lost), "shape"), "; ".join(
+                        "%s: %s" % (b1traffic.gamecube_slot(slot), why)
+                        for slot, why in lost[:4])), claim="tra.header")
             return c.count("models", len(lib.models)).done()
         c.error(lib.base is not None, "GEN0_BASE",
                 "no relocation base places this file's model table on "
@@ -1767,6 +1838,12 @@ class TraCodec(Codec):
             c.note("GEN0_RECORDS", lib.records_refused, claim="tra.header")
             return c.done()
         live = lib.populated_models
+        lost = [m.short_name for m in live if not all(
+            rwinstance.is_clump(lib.blob, lib.endian, lib.offset_of(p))
+            for p in (m.high, m.low) if p)]
+        c.error(not lib.damaged, "GEN0_DAMAGED", "the table of this file "
+                "leads nowhere for %s" % (", ".join(lost) or "its shadow"),
+                claim="tra.header")
         c.warn(bool(live), "GEN0_MODELS",
                "no model slot is populated", claim="tra.header")
         # The two tables are parallel: a slot with a high clump and no low one
@@ -2087,17 +2164,20 @@ class TraCodec(Codec):
 
         Both generations answer here, so a Burnout 1 library reaches every
         geometry surface the same way a Burnout 2 one does.
+
+        The vehicles stand side by side (`model.lineup`): the file states no
+        place for any of them, and each is modeled around the origin.
         """
         scene = mesh_mod.Scene(name="traffic fleet")
         if lib.records_refused or lib.base is None:
             return scene
         if lib.generation == 0:
-            return _one_at_a_time(b1traffic.fleet_scene(lib))
+            return lineup.side_by_side(b1traffic.fleet_scene(lib))
         for m in lib.populated_models:
             vehicle=model_scene(lib,m,levels=(0,),include_flying=True,include_wheels=True)
             scene.absorb(vehicle)
             scene.material_alpha.update(vehicle.material_alpha)
-        return _one_at_a_time(scene)
+        return lineup.side_by_side(scene)
 
     # ---- previews ----------------------------------------------------------
     def previews(self, lib, ctx=None):
@@ -2203,6 +2283,16 @@ def _placement(model, kind, index):
     return m if m is not None else False
 
 
+def held(lib, kind, count, base=0, size=TRA_OBJ_SIZE):
+    """The indices of `count` objects of a group, as far as there can be any:
+    a record places 3 flying pieces and 6 wheels, and a body is `size` bytes of
+    the file from `base` on. A damaged file said 1,700,000,000, and took 79
+    seconds to answer that it holds nothing (2026-12-25)."""
+    most = {KIND_FLYING: MAX_FLYING, KIND_WHEEL: MAX_WHEELS}.get(
+        kind, max(0, len(lib.blob) - base) // size)
+    return range(max(0, min(count, most)))
+
+
 def render_blocks(lib, model, levels=(0,), include_flying=True,
                   include_wheels=False):
     """Every walkable render chain of one traffic model.
@@ -2245,7 +2335,7 @@ def render_blocks(lib, model, levels=(0,), include_flying=True,
             base = lib.offset_of(pointer)
             if base is None:
                 continue
-            for k in range(count):
+            for k in held(lib, kind, count, base):
                 transform = _placement(model, kind, k)
                 if transform is False:
                     continue
@@ -2274,28 +2364,6 @@ def render_blocks(lib, model, levels=(0,), include_flying=True,
                 if not (block.terminated and block.consumed == data_size):
                     continue
                 yield kind, level, k, block, transform
-
-
-def _one_at_a_time(scene):
-    """Mark every vehicle but one as an alternate of it.
-
-    The library holds a street's worth of vehicles, each in its own space
-    around the origin, so together they are a pile with an airliner over it.
-    The one a viewer starts on is the first that takes a paint color, or the
-    first that is more than a shadow. A distant model stays marked as one.
-    """
-    of = [label.split("/", 1)[0] for _i, _m, label in scene.instances]
-    names = list(dict.fromkeys(of))
-    state = [scene.mesh_extras_for(k) or {} for k in range(len(of))]
-    painted = [n for n, s in zip(of, state) if s.get(mesh_mod.PAINTED)]
-    solid = [n for n, (i, _m, _l) in zip(of, scene.instances)
-             if scene.meshes[i].materials[:1] != ["shadow"]]
-    lead = (painted or solid or names or [""])[0]
-    for k, name in enumerate(of):
-        if name != lead and mesh_mod.ALTERNATE not in state[k]:
-            scene.instance_mesh_extras[k] = dict(
-                state[k], **{mesh_mod.ALTERNATE: "other vehicles"})
-    return scene
 
 
 def paint_state(model, kind, index, mesh_id):

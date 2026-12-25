@@ -147,7 +147,7 @@ class Content(object):
     #
     # **`is_container` was deleted 2026-09-03 (stage 3), and its two readings
     # are kept here because both were shipped in one day.** It read
-    # `outline.kind == CONTAINER and bool(children)` — generalised from three
+    # `outline.kind == CONTAINER and bool(children)` — generalized from three
     # samples, `STATIC.DAT` (8 children), `GLOBAL.TXD`, and `CAR1.BGV`
     # (container kind, zero children, correctly excluded). A sweep of 26 codec
     # families the same day found **24 draw a container-kind root with

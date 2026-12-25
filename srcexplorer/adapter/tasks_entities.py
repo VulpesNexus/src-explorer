@@ -14,7 +14,7 @@ one entity per direction.
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 import os
 import re
@@ -44,7 +44,13 @@ NO_NAME = ("The disc has no name for this {kind}. This is the name of its "
 #: The two folders among the tracks that are the rooms of the car menus, in
 #: ``STATIC.DAT`` alone (``tasks_track_scene`` draws them from inside).
 ROOMS = ("US_C5", "US_S7")
-ROOM = "The menus show their cars in this place. It is not a track to race on."
+ROOM = ("The menus show their cars in this place. It is not a track to race on. "
+        "The disc has no name for it: Car select is SRC's.")
+#: What the list calls it. No build names the place (searched 2026-12-25:
+#: Dominator's program has *CarSelect* for the menu itself).
+CAR_SELECT = "Car select"
+#: Said after the sentence about the names of a list that holds it.
+OURS = "Car select is SRC's name for the place where the menus show their cars."
 #: The classes of the cars, by the folder of each, in the order and the words
 #: of the game's own menus. Burnout 3 and Legends list *COMPACT*, *MUSCLE*,
 #: *COUPE*, *SPORT*, *SUPER*, *RACE SPECIAL*, *HEAVYWEIGHT* in that order
@@ -87,6 +93,8 @@ class EntityView:
     name_source: str
     members: tuple
     size: int
+    #: What a person has to know of this one, or ``""``.
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -100,6 +108,15 @@ class TrackView:
     note: str = ""
 
 
+#: The vehicles of a game nobody drives, by the SDK's word, as the list calls
+#: each group. They stand after the cars.
+OTHERS = {entities_mod.RIVAL: "Rivals", entities_mod.TRAFFIC: "Traffic"}
+#: Said on such a row: what its name is, or what its one file holds.
+OF_A_FILE = "This is the name of its {place}."
+OF_ALL = ("One file holds every vehicle of the traffic. They are shown side by "
+          "side.")
+
+
 @dataclass(frozen=True)
 class GameEntities:
     root: str
@@ -109,18 +126,25 @@ class GameEntities:
     cars: tuple
     tracks: tuple
     unclaimed: tuple
+    #: The rivals and the traffic (:data:`OTHERS`), in the order of the list.
+    others: tuple = ()
 
     def note(self, kind: str) -> str:
-        rows = self.cars if kind == entities_mod.CAR else self.tracks
+        rows = self._from_the_disc(kind)
         named = sum(1 for row in rows if row.name)
-        if named and named == len(rows):
-            return NAMED
-        return self._said(PARTLY if named else UNNAMED, kind)
+        said = (NAMED if named and named == len(rows)
+                else self._said(PARTLY if named else UNNAMED, kind))
+        return (said if kind == entities_mod.CAR or len(rows) == len(self.tracks)
+                else "%s %s" % (said, OURS))
+
+    def _from_the_disc(self, kind: str) -> tuple:
+        """The rows whose names, or whose lack of one, are the disc's."""
+        return self.cars if kind == entities_mod.CAR else tuple(
+            track for track in self.tracks if track.name != CAR_SELECT)
 
     def unnamed(self, kind: str) -> str:
         """What a row without a name says of itself."""
-        rows = self.cars if kind == entities_mod.CAR else self.tracks
-        return self._said(NO_NAME if any(row.name for row in rows)
+        return self._said(NO_NAME if any(row.name for row in self._from_the_disc(kind))
                           else UNNAMED, kind)
 
     def _said(self, sentence: str, kind: str) -> str:
@@ -166,21 +190,36 @@ def _entities(root: str, scope: str | None, _stamp: int) -> GameEntities:
     cars = tuple(sorted((_view(e) for e in census.by_kind(entities_mod.CAR)),
                         key=lambda car: in_order(car.code)))
     tracks = []
+    order = tuple(OTHERS)
+    others = tuple(replace(_view(e), note=OF_ALL if e.name else OF_A_FILE.format(
+        place="folder" if census.rule == "playcars" else "file"))
+        for e in sorted(census.others, key=lambda e: (
+            order.index(e.kind), in_order(e.code))))
     for code, by_dir in entities_mod.tracks(census):
         ways = tuple(_view(by_dir[d]) for d in _direction_order(by_dir))
         worlds = [m for way in ways for m in _worlds(way)]
         tracks.append(TrackView(
-            code, gamenames.common_title(way.name for way in ways), ways,
+            code, gamenames.common_title(way.name for way in ways)
+            or (CAR_SELECT if code in ROOMS else ""), ways,
             ROOM if code in ROOMS else
             NO_ROAD if worlds and not any(m.size for m in worlds) else ""))
     tracks = tuple(tracks)
     return GameEntities(census.root, census.scope, census.rule,
-                        census.coverage, cars, tracks, census.unclaimed)
+                        census.coverage, cars, tracks, census.unclaimed,
+                        others)
 
 
 def groups(kind: str, views) -> list[tuple[str, list]]:
     """``views`` of one game under the class or the region of each, as
-    ``(title, views)``: one group without a title where the game has none."""
+    ``(title, views)``: one group without a title where the game has none. The
+    rivals and the traffic stand under their own words, after the cars."""
+    apart = {title: [view for view in views
+                     if getattr(view, "kind", "") == word]
+             for word, title in OTHERS.items()}
+    if any(apart.values()):
+        return groups(kind, [view for view in views
+                             if view.kind not in OTHERS]) + [
+            (title, held) for title, held in apart.items() if held]
     names = CLASSES if kind == entities_mod.CAR else REGIONS
     found: dict[str, list] = {"": []}
     for view in views:
@@ -333,12 +372,15 @@ def member_address(root: str, path: str) -> str:
 #: container*, Burnout 1 in a *Car model (Gen 0, play, detail 1)* on PS2.
 MODEL_ROLES = ("Vehicle container (B3+)", "Car model (Gen 0, play, detail 1)",
                "Car model")
+#: The traffic's: one vehicle, or every vehicle of Burnout 1 and 2.
+TRAFFIC_MODELS = (".BTV", ".TRA")
 
 
 #: Where several of a car's files have the model's role, the name says which:
 #: Burnout 1 on Xbox (``bus.dff`` beside the rival's ``busai.dff``) and
 #: Legends on DS (``classic_high.eff``, the model the race draws up close).
-MODEL_NAMES = ("%s.dff", "%s_high.eff")
+#: Its traffic and its rivals have no such model, only the plain one.
+MODEL_NAMES = ("%s.dff", "%s_high.eff", "%s.eff")
 
 
 def model_member(view) -> MemberView | None:
@@ -347,6 +389,10 @@ def model_member(view) -> MemberView | None:
                  if m.path.upper().endswith(".RCX")), None)
     if race is not None:
         return race
+    if view.kind in OTHERS:
+        for member in view.members:
+            if member.path.upper().endswith(TRAFFIC_MODELS):
+                return member
     for role in MODEL_ROLES:
         for member in view.members:
             if member.role == role or member.role.startswith(role + " ·"):
@@ -392,8 +438,8 @@ def _kinds(root: str, _stamp: int) -> dict[str, str]:
     found = game_entities(root)
     out = {member.path.lower(): "track" for track in found.tracks
            for way in track.directions for member in way.members}
-    out.update((member.path.lower(), "car") for car in found.cars
-               for member in car.members)
+    out.update((member.path.lower(), "car")
+               for car in found.cars + found.others for member in car.members)
     return out
 
 
@@ -490,6 +536,8 @@ def _exported(root: str, _stamp: int) -> dict[str, tuple[str, str, bool]]:
     for car in found.cars:
         add("%s %s" % (car.name, car.code) if car.name and names[car.name] > 1
             else car.name or car.code, car.members, model_member(car))
+    for other in found.others:
+        add(other.name or other.code, other.members, model_member(other))
     for track in found.tracks:
         ways = [way.name or track.name or track.code
                 for way in track.directions]
@@ -498,6 +546,36 @@ def _exported(root: str, _stamp: int) -> dict[str, tuple[str, str, bool]]:
                 "%s · %s" % (name, way.direction), way.members,
                 world_member(way, root))
     return out
+
+
+@lru_cache(maxsize=32)
+def _companions(root: str, _stamp: int) -> dict[str, int]:
+    """``{path in the game, lowered: how many other files}`` its car, its
+    track in one direction, or its vehicle of the traffic has."""
+    found, out = game_entities(root), {}
+    for members in [one.members for one in found.cars + found.others] + [
+            way.members for track in found.tracks for way in track.directions]:
+        for member in members:
+            key = member.path.lower()
+            out[key] = max(out.get(key, 0), len(members) - 1)
+    return out
+
+
+def companions(address: str) -> int:
+    """How many other files make the car or the track the file at ``address``
+    belongs to; 0 for a file of neither. Until 2026-12-25 the pages counted
+    what the index of relations links to a file: its folder, its format, its
+    decoder, and the name of each of its textures, all called *files*."""
+    return _of_file(address, _companions) or 0
+
+
+def way_word(track, way) -> str:
+    """What tells one way round a track from the other on a button: *forward*,
+    or for a folder called *V1* the word the game has, *Westbound*."""
+    rest = way.name[len(track.name):].strip() \
+        if track.name and way.name.startswith(track.name + " ") else ""
+    known = [word for _folder, word in entities_mod.DIRECTIONS]
+    return way.direction if way.direction in known or not rest else rest
 
 
 def export_name(address: str, part: bool | None = None) -> str:

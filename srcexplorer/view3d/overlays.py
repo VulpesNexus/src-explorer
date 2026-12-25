@@ -58,12 +58,15 @@ MARKER_NORMAL_SPAN = 0.06
 
 def grid_step(radius: float) -> float:
     """A spacing that stays legible across five orders of magnitude — a wheel
-    nut and a race track are both subjects here."""
+    nut and a race track are both subjects here — and at most a dozen lines a
+    side for anything larger. With 2,000 units as the widest, one damaged
+    vertex at 10^33 asked for 10^30 lines, and the program took all the memory
+    there was (2026-12-24)."""
     for step in (0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 100.0,
                  250.0, 500.0, 1000.0):
         if radius / step <= 12.0:
             return step
-    return 2000.0
+    return max(2000.0, radius / 12.0)
 
 
 def grid_segments(data: Any) -> list[tuple]:
@@ -89,24 +92,23 @@ def grid_segments(data: Any) -> list[tuple]:
     can hang over the road (Burnout 1 ``EU4``, whose streets lie below zero).
     Under a track the grid lies at its lowest point instead.
     """
-    if data is None:
+    if data is None or not math.isfinite(data.radius):
         return []
     radius = max(4.0, data.radius * 2.0)
     step = grid_step(radius)
-    extent = step * int(radius / step + 2)
+    lines = int(radius / step + 2)
+    extent = step * lines
     cx, _cy, cz = data.center
     cx = round(cx / step) * step
     cz = round(cz / step) * step
     y = min(0.0, data.lo[1]) if getattr(data, "closest", 0.0) else 0.0
     out: list[tuple] = []
-    k = -extent
-    while k <= extent + 1e-9:
-        kind = GRID_AXIS if abs(cx + k) < 1e-6 or abs(cz + k) < 1e-6 else GRID
+    for line in range(-lines, lines + 1):
+        k = step * line
         out.append(((cx + k, y, cz - extent), (cx + k, y, cz + extent),
                     GRID_AXIS if abs(cx + k) < 1e-6 else GRID))
         out.append(((cx - extent, y, cz + k), (cx + extent, y, cz + k),
                     GRID_AXIS if abs(cz + k) < 1e-6 else GRID))
-        k += step
     return out
 
 
@@ -188,7 +190,7 @@ def colors(tokens: Any) -> dict[str, tuple[str, float, bool]]:
         AXIS_Z:        (tokens.accent.base, 2.0, False),
         VOLUME:        (tokens.chip("warning").fg, 1.1, True),
         # The strongest neutral ink rather than a readiness hue: an anchor is
-        # neither good nor bad, and the four severity colours here are already
+        # neither good nor bad, and the four severity colors here are already
         # spent on three axes and the extents.
         MARKER_NORMAL: (tokens.text.primary, 1.2, False),
     }

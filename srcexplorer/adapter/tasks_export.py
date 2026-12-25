@@ -18,15 +18,16 @@ folder and write into it; this module chooses the folder and the name.
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import filecmp
 import os
 import re
 import time
 from typing import Any, Callable
 
-from . import (bootstrap, leftovers, tasks_entities, tasks_gltf, tasks_preview,
-               tasks_scene, tasks_track_scene)
+from . import (bootstrap, compose, leftovers, tasks_entities, tasks_gltf,
+               tasks_inview, tasks_layers, tasks_preview, tasks_scene,
+               tasks_track_scene)
 
 #: The longest name an export gets, its ending and its number not counted. A
 #: Windows path has room for 260 characters, and the chosen folder needs some.
@@ -268,17 +269,33 @@ def _painted(asset: Any, paint: str | None) -> str:
         " (%s)" % file_name(choice.name)
 
 
+def _shown_alone(asset: Any, left: LeftOut) -> str:
+    """The one vehicle that is shown of a file of many, or ""."""
+    if not left.parts or not getattr(tasks_scene.scene_of(asset), "lineup",
+                                     None):
+        return ""
+    return tasks_inview.InView(tasks_scene.data_for_asset(
+        asset, materials=False), left).vehicle
+
+
+def _of_many(asset: Any, left: LeftOut) -> str:
+    """" (Car taxi)" for the one that was chosen, as :func:`_painted`."""
+    name = _shown_alone(asset, left)
+    return name and " (%s)" % file_name(tasks_layers.vehicle_name(name))
+
+
 def scene(asset: Any, outdir: str, surface: Any = None, whole: bool = False,
           paint: str | None = None, left: LeftOut | None = None,
           **how: Any) -> Placed:
     """The 3D scene as glTF. ``whole`` is the whole track a file belongs to."""
     path = str(asset.path)
+    left = (left or LeftOut()).of(path)
     return place(path, outdir, "scene", lambda folder, name:
                  tasks_gltf.export_scene(
                      asset, folder, sidecars=whole, surface=surface,
-                     paint=paint, stem=name,
-                     left=(left or LeftOut()).of(path), **how),
-                 _alone(path, whole), _painted(asset, paint))
+                     paint=paint, stem=name, left=left, **how),
+                 _alone(path, whole),
+                 _of_many(asset, left) + _painted(asset, paint))
 
 
 def mesh(asset: Any, outdir: str, surface: Any = None, whole: bool = False,
@@ -286,11 +303,13 @@ def mesh(asset: Any, outdir: str, surface: Any = None, whole: bool = False,
          content: Any = None) -> Placed:
     """The same as an OBJ, its materials, and its pictures."""
     path = str(asset.path)
+    left = (left or LeftOut()).of(path)
     return place(path, outdir, "mesh", lambda folder, name:
                  tasks_preview.export_mesh(
-                     asset, folder, paint, name, (left or LeftOut()).of(path),
-                     whole, content, surface),
-                 _alone(path, whole), _painted(asset, paint))
+                     asset, folder, paint, name, left, whole, content,
+                     surface),
+                 _alone(path, whole),
+                 _of_many(asset, left) + _painted(asset, paint))
 
 
 def _alone(path: str, whole: bool) -> bool | None:
@@ -307,11 +326,42 @@ def opens_whole(asset: Any, whole: bool = True) -> bool:
         whole or not tasks_gltf.state(asset).ok)
 
 
-def textures(asset: Any, outdir: str, levels: bool = False) -> Placed:
+def textures(asset: Any, outdir: str, levels: bool = False,
+             left: LeftOut | None = None) -> Placed:
     """``levels``: also the smaller copies the file keeps of each picture,
-    174 of the 204 files of one Xbox 360 car."""
-    return place(str(asset.path), outdir, "textures", lambda folder, _name:
-                 tasks_preview.export_textures(asset, folder, levels))
+    174 of the 204 files of one Xbox 360 car. Of a file of many vehicles, the
+    pictures of the ones that are shown."""
+    path = str(asset.path)
+    left = (left or LeftOut()).of(path)
+    worn = _worn(asset, left)
+    if worn == []:
+        raise ValueError("The vehicles that are shown wear no picture that "
+                         "this file holds.")
+    done = place(path, outdir, "textures", lambda folder, _name:
+                 tasks_preview.export_textures(asset, folder, levels, worn),
+                 more=_of_many(asset, left))
+    return done if worn is None else replace(done, note="\n".join(filter(
+        None, (done.note, "Left out, as in the view: the textures of the "
+                          "vehicles that are not shown."))))
+
+
+def _worn(asset: Any, left: LeftOut) -> list | None:
+    """The file's pictures that the vehicles still shown wear, or None where
+    all of them are."""
+    if not left.parts or not getattr(tasks_scene.scene_of(asset), "lineup",
+                                     None):
+        return None
+    view = tasks_inview.InView(tasks_scene.data_for_asset(
+        asset, materials=False), left)
+    seen = {part.vehicle for part in view.parts.values()}
+    if seen >= {part.vehicle for part in view.data.parts if part.index in
+                view.layers.opening_parts(view.data)}:
+        return None
+    wears = {batch.material for batch in view.data.batches
+             if batch.part in view.parts}
+    names = {row.texture for row in tasks_scene.appearance_for(asset)[0]
+             if row.name in wears}
+    return [track for track in compose.pictures(asset) if track.label in names]
 
 
 def track_textures(worlds, outdir: str, surface: Any = None,

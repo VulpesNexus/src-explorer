@@ -74,7 +74,7 @@ KINDS = {
     # The cost was not theoretical. `intel/service.py` had written the correct
     # address, watched `parse` raise, and disabled it in place --
     # `uri.parse("src://build/" + build) if False else "src://build/running"` --
-    # so every build the runtime identified was labelled *"running"* instead of
+    # so every build the runtime identified was labeled *"running"* instead of
     # by name. A vocabulary that refuses the words its own callers use does not
     # get bypassed loudly; it gets bypassed with a constant.
     #

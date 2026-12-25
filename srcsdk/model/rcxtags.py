@@ -59,7 +59,7 @@ CLASS_WORD = collections.OrderedDict([
 ])
 WORD_28 = 1.0
 
-#: How far a tag may sit from the nearest body vertex, metres: the retail
+#: How far a tag may sit from the nearest body vertex, meters: the retail
 #: maximum for the class (*rc23/evidence/corpus_b2.json*, race models) plus
 #: 25%, never less than 0.15. A placement beyond it no longer touches the body.
 _RETAIL_MAX = {

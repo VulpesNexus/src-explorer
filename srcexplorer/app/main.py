@@ -348,6 +348,24 @@ def build(args):
     return app, window
 
 
+#: Borders and title bar of a Windows window, in logical pixels.
+FRAME = (16, 40)
+
+
+def fit_first(window, room) -> None:
+    """A window that nobody has sized yet stays on the screen, whole.
+
+    It comes 1,440 by 900, and on a small laptop its last row was behind the
+    taskbar (seen at 1,024 by 768, 2026-12-24). ``FRAME`` is what Windows adds
+    around it. The size a person left is put back later and wins."""
+    width = min(window.width(), room.width() - FRAME[0])
+    height = min(window.height(), room.height() - FRAME[1])
+    if (width, height) != (window.width(), window.height()):
+        window._resize_to(width, height)
+        window.move(room.x() + (room.width() - FRAME[0] - width) // 2,
+                    room.y() + (room.height() - FRAME[1] - height) // 2)
+
+
 def run(args) -> int:
     """Open the window a person uses, and hand it the event loop."""
     from PySide6.QtCore import QTimer                          # noqa: PLC0415
@@ -355,6 +373,8 @@ def run(args) -> int:
     from srcexplorer.theme import qss                          # noqa: PLC0415
 
     app, window = build(args)
+    if not args.size:
+        fit_first(window, window.screen().availableGeometry())
     window.show()
     qss.apply_window_frame(window, window.tokens)
     app.processEvents()

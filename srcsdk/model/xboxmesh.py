@@ -375,7 +375,7 @@ MIN_WORLD_STRIDE = min(LAYOUTS[k]["stride"] for k in
 #: every mesh `maPVSlist` names for that slot to one pipeline object of the
 #: static world (globals 0x004B86B0, 0x004B8690, 0x004B8660, 0x004B8670,
 #: 0x004B8650, 0x004B8640 = members +0x100, +0xE0, +0xB0, +0xC0, +0xA0, +0x90,
-#: whose initialisers 0x0008BB50 calls in that order with the declarations
+#: whose initializers 0x0008BB50 calls in that order with the declarations
 #: above). The 2003-03-28 RF prototype `default.xbe` (c656d81b...) has the
 #: same six masks in the same order (0x000CFAF5..0x000CFBFB) and byte-identical
 #: declarations (cross-build correlated). A material matching none of them is
@@ -406,9 +406,9 @@ def world_layout_for(properties):
 
 #: The element of an object the static world **places** rather than bakes, by
 #: the array that declares it. The kind decides and the material does not: the
-#: retail draw loop (0x00091030) binds member +0x68, whose initialiser 0x000C3910
+#: retail draw loop (0x00091030) binds member +0x68, whose initializer 0x000C3910
 #: names declaration 0x2C5034, for `mpInstances`, and member +0x4C, whose
-#: initialiser 0x000C3090 names 0x2C4FE8, for `mpLitInstances` [observed, retail
+#: initializer 0x000C3090 names 0x2C4FE8, for `mpLitInstances` [observed, retail
 #: NTSC-U]. `mpPropObjects` holds the 24-byte element too: on all 342 prop
 #: objects of the 90 held `.pss` the span to the next buffer is 24 x (max index
 #: + 1), as it is on the 126 lit objects, and it is 20 x on the 1,295 instances

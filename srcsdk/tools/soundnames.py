@@ -655,6 +655,9 @@ _FILES = (
          "props": "What a car can knock over: barrels, boxes, fences, and "
          "logs from a truck.",
          "surface": "The noise of the road."}[m[1]]),
+    # Burnout 2's bank of that name holds no message: 61 crashes.
+    (r"/audio/crash\.rws$", lambda m, a:
+     "Crashes: barriers, breaking glass, and tearing metal."),
     (r"/(single|roadrage|elim|revenge|reckless|zonemode|crash)\.\w+$",
      lambda m, a: "Messages of the race, for %s." % {
          "single": "races", "roadrage": "Road Rage", "elim": "Eliminator",

@@ -107,7 +107,7 @@ BINDINGS: tuple[Binding, ...] = (
             "view3d/viewport.py"),
     Binding("Object list", "O", "asset (the 3D view, focused)",
             "view3d/viewport.py"),
-    Binding("Full screen", "F11", "asset (the 3D view, focused)",
+    Binding("Full screen", "F11", "asset (a page with a 3D view)",
             "view3d/viewport.py"),
     Binding("Hide controls", "Tab", "asset (the 3D view, focused)",
             "view3d/viewport.py"),
@@ -220,7 +220,7 @@ def build(shell) -> None:
     bar = shell.menuBar()
     shell.file_menu = bar.addMenu("&File")
     # **Two entries, not one, and neither of them asks twice.** *Open game…*
-    # opened the disc-image chooser and — only when that was cancelled — the
+    # opened the disc-image chooser and — only when that was canceled — the
     # folder chooser, so a person whose game is an extracted folder dismissed
     # a file dialog on every single launch (brief §29, register row C-3).
     # File is where a person who knows which they have says so in one press;

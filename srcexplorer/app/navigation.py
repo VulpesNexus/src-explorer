@@ -476,10 +476,11 @@ class Navigator(QObject):
         except Exception:                                    # noqa: BLE001
             return []
         out = []
-        if found.cars:
+        if found.cars or found.others:
             out.append(nodes.shelf_node(game, nodes.CAR, found.cars,
                                         found.note("car"),
-                                        found.unnamed("car")))
+                                        found.unnamed("car"), found.others,
+                                        tasks_entities.OTHERS))
         if found.tracks:
             out.append(nodes.shelf_node(game, nodes.TRACK, found.tracks,
                                         found.note("track"),

@@ -53,7 +53,8 @@ RD2 `.zig`/`.dat`      16      TOCA Race Driver 2: encrypted (no plaintext
 (`rd2-enc`)                    header, constant 28-byte lead on the `.ZIG`);
                                not decrypted
 `.jbf` (`jbf`)         3       Paint Shop Pro browser cache: magic, version,
-                               the folder it describes; no thumbnails
+                               the folder it describes, and a small JPEG of
+                               each picture that was in it -- decoded
 =====================  ======  ==============================================
 
 Read-only; stdlib only.
@@ -62,6 +63,7 @@ import math
 import re
 import struct
 
+from . import jpeg
 from .base import Codec, DECLARED, MAGIC as MAGIC_CONF, Match, register
 from ..core import locator as locator_mod
 from ..core import outline, preview, provenance
@@ -874,21 +876,70 @@ class Rd2FontCodec(_ForeignCodec):
         return parse_rd2_font(blob)
 
 
+JBF_HEAD, JBF_ENTRY = 1024, 48
+
+
+def _jbf_picture(jpg):
+    def rgba():
+        return jpeg.decode_jpeg(jpeg.parse_jpeg(jpg))
+    return rgba
+
+
 def parse_jbf(blob):
+    """Paint Shop Pro 7's cache of the pictures of one folder.
+
+    The name "JASC BROWS FILE" and a zero, u16 major and u16 minor version
+    with the high byte first, u32 count, then the folder's path; the head is
+    1,024 bytes, and what follows the path in it is what the memory held, the
+    words "humbnail: None" among it. Per picture: u32 length and the file's
+    name; its time as a FILETIME; u32 kind (28 is PNG), width, height, bits a
+    pixel, bytes unpacked, bytes on disk, 2, 1, 0xFFFFFFFF, and the length of
+    the JPEG that follows [observed: the entries tile the file, and width x
+    height x bits is the unpacked size of both].
+
+    A cache of version 1 packs its pictures another way, and none is held:
+    its head alone is read."""
     blob = bytes(blob)
     if not blob.startswith(b"JASC BROWS FILE\0") or len(blob) < 24:
         raise ValueError("not a Paint Shop Pro browser cache: it begins %r"
                          % blob[:16])
-    version = struct.unpack_from("<H", blob, 16)[0]
-    texts = [m.group(0).decode("latin-1")
-             for m in re.finditer(rb"[ -~]{4,}", blob[23:])]
+    major, minor = struct.unpack_from(">2H", blob, 15)
+    count, = struct.unpack_from("<I", blob, 19)
+    folder = blob[23:JBF_HEAD].split(b"\0", 1)[0].decode("latin-1")
+    regions, pictures, notes, listed = [("head", 0, 23 + len(folder), True)], [], [], []
+    at = JBF_HEAD
+    for k in range(count if major == 2 else 0):
+        size, = struct.unpack_from("<I", blob, at) if at + 4 <= len(blob) else (0,)
+        words = at + 4 + size
+        if not 0 < size <= 260 or words + JBF_ENTRY > len(blob):
+            notes.append(("TRUNCATED", "the cache says %d pictures and ends "
+                          "in number %d" % (count, k + 1)))
+            break
+        name = blob[at + 4:words].decode("latin-1")
+        wide, high, bits = struct.unpack_from("<3I", blob, words + 12)
+        length, = struct.unpack_from("<I", blob, words + 44)
+        jpg = blob[words + JBF_ENTRY:words + JBF_ENTRY + length]
+        try:
+            head = jpeg.parse_jpeg(jpg) if len(jpg) == length else None
+        except ValueError:
+            head = None
+        if head is None:
+            notes.append(("PICTURE", "the small picture of %s is damaged" % name))
+        else:
+            pictures.append((name, head.width, head.height, _jbf_picture(jpg)))
+        listed.append((name, "%d x %d, %d bits a pixel" % (wide, high, bits)))
+        regions += [(name, at, words + JBF_ENTRY - at, True),
+                    ("small picture of %s" % name, words + JBF_ENTRY, len(jpg),
+                     head is not None)]
+        at = words + JBF_ENTRY + length
+    if major != 2:
+        notes.append(("VERSION", "version %d packs its pictures another way, "
+                      "which is not read" % major))
     return Foreign("jbf", len(blob),
-                   [("version", version),
-                    ("thumbnails", "none" if b"humbnail: None" in blob
-                     else "unmeasured"),
-                    ("text fields", len(texts))], (),
-                   [("magic", 0, 16, True)],
-                   text="\n".join(texts),
+                   [("version", "%d.%d" % (major, minor)),
+                    ("folder", folder), ("pictures", count)] + listed, (),
+                   regions, notes, pictures,
+                   text="\n".join([folder] + [n for n, _said in listed]),
                    owner="Jasc Paint Shop Pro (a tool's cache)")
 
 

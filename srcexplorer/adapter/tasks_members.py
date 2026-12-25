@@ -2,6 +2,7 @@
 and identity."""
 from . import bootstrap
 bootstrap.import_sdk()
+from srcsdk.bin.pe import machine_name
 from srcsdk.core import locator as locators
 from . import tasks_preview
 
@@ -21,6 +22,30 @@ def navigation_members(asset, members, address):
         if len(tracks)==1 and tracks[0].viewable:
             return ()
     return members
+
+
+#: What an Xbox 360 package brings, by the content type it states. The disc's
+#: own console update and a game's update are one type, told by the title.
+_PACKAGES={0x2:"Downloaded content (Xbox 360)",0xB0000:"Game update (Xbox 360)"}
+_CONSOLE=0xFFFE07D1
+
+
+def stated_words(asset):
+    """``(name, kind)`` of a file that says itself what it is, or ``None``.
+
+    An Xbox 360 package has a serial number for a file name, and states its
+    name: *Your new Dolby car*. A program file states its processor."""
+    codec,model=getattr(getattr(asset,"codec",None),"name",""),getattr(asset,"model",None)
+    if codec=="pe" and model is not None and machine_name(model.machine).startswith("powerpc"):
+        return "","Program (Xbox 360)"
+    if codec!="stfs" or model is None:
+        return None
+    if model.content_type==0x2 and [f.name for f in model.files]==["Content.txt"]:
+        # Fifteen bytes that say *ThisIsContent*: it opens a car the disc has.
+        return model.display_name,"Downloaded key (Xbox 360) for a car that is on the disc"
+    kind="Console update (Xbox 360)" if model.title_id==_CONSOLE else \
+        _PACKAGES.get(model.content_type,"Xbox 360 package")
+    return model.display_name,kind
 
 
 def image_context(session, address):

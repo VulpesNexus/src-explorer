@@ -72,6 +72,8 @@ SHELL_SENTENCES = {
     "stopped": "You stopped this file before SRC had read it.",
     "not_connected": "You stopped SRC before it had found the files this one "
                      "connects to.",
+    "not_looked": "Something went wrong inside SRC while it looked for the "
+                  "files this one connects to.",
 }
 
 
@@ -370,14 +372,14 @@ class _Connected(QWidget):
                 old.hide()
                 old.deleteLater()
 
-    def halt(self, again) -> None:
+    def halt(self, again, why: str = "not_connected") -> None:
         self._empty()
 
         def go() -> None:
             self.fill(self.ctx.view)
             again()
         self._lay.addWidget(stopped_row(
-            self.ctx, SHELL_SENTENCES["not_connected"], "Look again", go))
+            self.ctx, SHELL_SENTENCES[why], "Look again", go))
         self.show()
 
     def fill(self, view) -> None:

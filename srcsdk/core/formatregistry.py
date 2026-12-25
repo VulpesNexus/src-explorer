@@ -1988,7 +1988,9 @@ _RESIDUE = [
        note="**An artist's image browser left a cache file on a GameCube "
             "prototype.** Worthless as a format and genuinely interesting as "
             "evidence: it dates a directory and names a tool in Criterion's "
-            "art pipeline."),
+            "art pipeline. It holds a small JPEG of each picture that was in "
+            "the folder, two of the *loading* screen, which "
+            "`codecs/foreign.py` reads since 2026-12-24."),
 
     _f(".helpsri", "World stream index (long extension)", "world",
        ["Burnout 1"], ["xbox"], Status.PARTIAL, Blocker.BELIEVED_IRRELEVANT,

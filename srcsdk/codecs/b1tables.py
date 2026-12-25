@@ -56,7 +56,7 @@ import os
 import struct
 
 from .base import Codec, register
-from . import trackpath
+from . import b1traffic, trackpath
 from ..core import outline as outline_mod
 from ..core import preview, provenance
 from ..core.outline import OutlineNode
@@ -381,18 +381,40 @@ def _reward_text(kind, value):
                    if value else "")
 
 
-def _rule_text(name, value):
-    """A score or boost value as text.
+def _car_values(name, values):
+    """`[(which car, value)]` of one list of limits.
 
-    Traffic type 0 is no vehicle. Its two entries are zero in every
-    little-endian file, and in the GameCube one they are the converter's
-    leftover (0xDD bytes, like that file's padding), which read as
-    -1,998,160,348,221,276,160 and 0.0000000000252.
+    Traffic type 0 is no vehicle: the program's table of 34 names has an empty
+    one there, and no library holds a model for it (`b1traffic.VEHICLES`). Its
+    two entries are zero in every little-endian file. In the GameCube one they
+    are the converter's leftover, 0xDDDDD722 and 0x2DDDDDD4 beside the 0xDD
+    bytes of that file's padding, which read as -1,998,160,348,221,276,160 and
+    0.0000000000252; the other 86 values of the four lists are PlayStation 2's
+    to the last one.
     """
-    if name.startswith("TrafficCar") and value[0]:
-        word, = struct.unpack(">I", struct.pack(">f", value[0]))
-        return "[not written (0x%08X), %s" % (word, str(value[1:])[1:])
-    return str(value)
+    if not name.startswith("TrafficCar"):
+        return [("car %d" % k, "%g" % v) for k, v in enumerate(values)]
+    word, = struct.unpack(">I", struct.pack(">f", values[0]))
+    return [("00, no vehicle", "unused (0x%08X)" % word if word else "0")] + [
+        (b1traffic.model_name(k), "%g" % v)
+        for k, v in enumerate(values) if k]
+
+
+def _score_text(table, row):
+    """One row of a high-score table in words. The times are seconds and the
+    speeds miles an hour: time by speed is one distance for all the rows of a
+    course (`test_b1tables`)."""
+    if table in ("FastestLaps", "FastestComplete", "TimeAttackTimes"):
+        score = "%d:%05.2f" % divmod(row.score, 60)
+    else:
+        score = format(row.score, ",.0f")
+    out = ["%s, %s, car %d" % (row.name.strip(), score, row.car)]
+    if "average_speed" in row.extra:
+        out.append("%.1f mph on average" % row.extra["average_speed"])
+    if "course" in row.extra:
+        out.append("course %d, game mode %d" % (row.extra["course"],
+                                                row.extra["game_mode"]))
+    return ", ".join(out)
 
 
 def parse_grules(blob):
@@ -848,9 +870,15 @@ class RulesCodec(Codec):
                                       offset=28, size=480,
                                       grade=provenance.SUP,
                                       claim="b1tables.rle",
-                                      fields=[(k, _rule_text(k, v))
-                                              for k, v in
-                                              obj.fields.items()]))
+                                      fields=[(k, str(v)) for k, v in
+                                              obj.fields.items()
+                                              if not isinstance(v, list)]))
+            at = 28 + 4 * len(SCOREMOD[0])
+            for name, count in SCOREMOD[1]:
+                sm.add(OutlineNode(name, offset=at, size=4 * count,
+                                   grade=provenance.SUP, claim="b1tables.rle",
+                                   fields=_car_values(name, obj.fields[name])))
+                at += 4 * count
             for i, gp in enumerate(obj.grand_prix):
                 root.add(OutlineNode("GrandPrix[%d]" % i, offset=508 + 32 * i,
                                      size=32, grade=provenance.SUP,
@@ -866,8 +894,8 @@ class RulesCodec(Codec):
                     "rewards: %s" % name, offset=obj.list_offsets[name],
                     size=8 * len(rows), grade=provenance.SUP,
                     claim="b1tables.rle",
-                    detail=", ".join(_reward_text(t, v) for t, v in rows)))
-            del sm
+                    fields=[(str(k + 1), _reward_text(*row))
+                            for k, row in enumerate(rows)]))
             return root
         root = _root("Default high scores", obj.size, "b1tables.rle",
                      ", ".join(obj.tables), [("byte order", "big"
@@ -881,9 +909,8 @@ class RulesCodec(Codec):
                 node.add(OutlineNode(
                     "%s %d" % ("course" if len(groups) > 1 else "table", g),
                     grade=provenance.SUP,
-                    detail="; ".join("%s car %d %.2f" % (r.name, r.car,
-                                                          r.score)
-                                     for r in rows)))
+                    fields=[(str(k + 1), _score_text(name, row))
+                            for k, row in enumerate(rows)]))
         return root
 
 

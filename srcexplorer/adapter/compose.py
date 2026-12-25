@@ -47,14 +47,20 @@ def region_label(ref) -> str:
     """Where the build was sold, as a person writes it. The profiles spell
     Korea *kor* and the registry says *UNK* for a disc sold in Asia, whose
     canonical name states it: *Burnout Legends (Retail) (Asia) (...)*. What
-    neither knows is left out."""
+    neither knows is left out.
+
+    A disc sold in Korea or in the rest of Asia is coded *NTSC-J* like the
+    Japanese one, and three *Burnout Revenge* on Xbox 360 had one name until
+    2026-12-24; the canonical name tells them apart."""
     region = ref.region or ""
+    named = (ref.canonical or "").split(") (")
+    stated = named[1] if len(named) > 2 else ""
+    if stated in ("Asia", "Korea"):
+        return stated
     if (ref.identifier or "").upper().startswith(("SLKA", "ULKS")):
         return "Korea"          # by its serial; the image's list says NTSC-J
     if region.lower() not in ("", "unk", "kor"):
         return region
-    named = (ref.canonical or "").split(") (")
-    stated = named[1] if len(named) > 2 else ""
     if stated not in ("", "UNK", "RF"):
         return stated
     return "Korea" if region.lower() == "kor" else ""

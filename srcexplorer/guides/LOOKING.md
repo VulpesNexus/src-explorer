@@ -16,9 +16,15 @@ Point at any icon on the bar to read its name, its key, and what it does.
 - *Hide selected* (*H*) and *Show hidden* (*Shift+H*) take parts away and bring them back.
 - *Object list* (*O*) names every part.
 
+## Files with many vehicles
+
+*Burnout* and *Burnout 2* keep all their traffic in one file. It opens with every vehicle side by side and its name over it, the trains and the airliner behind the rest. The game's file gives them no places, so the order is the file's and the parking is SRC's.
+
+The list that says *All 25 vehicles* shows one of them alone, and its first entry brings the others back. A double click on a vehicle does the same as choosing it. The exports hold the vehicles you see. Hiding the bar (*Tab*) hides the names too.
+
 ## Paint colors
 
-A car with more than one color has a color list on the bar. The first one is the color the game gives it. Choosing another repaints the car in the view, and the exports use the color you see.
+A car with more than one color has a color list on the bar. In a file with many vehicles, it paints all that take a color. The first one is the color the game gives it. Choosing another repaints the car in the view, and the exports use the color you see.
 
 ## Tracks
 

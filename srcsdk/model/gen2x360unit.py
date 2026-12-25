@@ -38,7 +38,8 @@ second half of every line list, and left a two-triangle strip empty.
 
     vertex, 28 bytes: FLOAT3 position, DEC3N normal (10:10:10 signed),
     FLOAT2 UV, D3DCOLOR (A, R, G, B in memory) — position by the box oracle,
-    normal by unit length, colour order *inferred* from the type.
+    normal by unit length, and all four *decoded* from the vertex declaration
+    of the world's shaders (2026-12-24, `.rdata` 0x8201B75C of the prototype).
 
 The vertex buffer begins where the mesh array ends and the index lists begin
 where the vertex buffer ends, on the unit measured; neither adjacency is
@@ -73,10 +74,12 @@ OFF_NORMAL = 12
 OFF_UV = 16
 OFF_COLOUR = 24
 
-#: The color's unity, *inferred*: the world was lit again for Xbox 360, so its
-#: bytes are not the PS2 ones, but they span the same range (Revenge
-#: `AS/K1_V1`, 15,995 vertices joined by position: median ratio 0.83), where a
-#: unity of 255 would put it at 1.66.
+#: The color's unity, *decoded* 2026-12-24: each of nine vertex shaders of the world
+#: writes the color, 0 to 1, added to itself, and the pixel shader multiplies
+#: the picture by it, in the prototype and all six retail programs
+#: (*REVENGE_X360_RETAIL_RULES.md*). The bytes are not the PS2 ones, for the
+#: world was lit again for Xbox 360, but they span the same range (Revenge
+#: `AS/K1_V1`, 15,995 vertices joined by position: median ratio 0.83).
 COLOR_UNITY = 128.0
 
 LINELIST = 2

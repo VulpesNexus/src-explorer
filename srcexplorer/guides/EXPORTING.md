@@ -14,7 +14,7 @@ An export has the name of its car or its track: *Compact Type 1.glb*, *Silver La
 | *Export sound as WAV…* | a WAV for each sound | any player |
 | *Export movie as MKV…* | the movie with its sound, in every language it has | VLC and most players |
 | *Export streams as they are…* | the movie's picture and sound as separate files, byte for byte | tools for raw video and sound |
-| *Export font (.fnt and PNG)…* | the letters as a picture, with a list of where each one is | font and game tools |
+| *Export font (.fnt and PNG)…* | the letters as a picture, a list of where each one is, a description (*.srcfont.json*), and TrueType files if you want them | font and game tools |
 | *Export JSON…* | what SRC read in the file: names, numbers, and positions | any text editor |
 | *Save … as it is…* | the file itself, unchanged | |
 
@@ -28,13 +28,17 @@ In Blender, use the *Material Preview* or *Rendered* view to see the textures. T
 
 Blender changes colors on their way to the screen. To see a track in the colors of SRC Explorer, open *Render > Color Management* in Blender and set *View Transform* to *Standard*.
 
+The pictures inside a glTF file are made to look right in Blender. Glass, the edge of a leaf, or a wall under a bright lamp can have a picture that differs from the game's own. *Export textures…* writes the game's own pictures.
+
 The light of a track goes out as you see it. A track of *Burnout 3* or a later game is stored dark, so SRC brightens its light when it opens. To export it as dark as the game stores it, turn off *Brighten baked light* under *View options* first.
 
 ## Only a part of it
 
 Both 3D exports hold what the view shows. What you take out of it stays out: parts you hid, everything around a part you isolated, and switches you turned off. *Show hidden* and the switches bring it back.
 
-Some switches are off from the start, such as *collision*, *broken props*, and *shadow*. glTF has those layers too, hidden, and in Blender you tick their collections to see them. OBJ cannot hide a layer, so they are not in it: turn a switch on first to have its layer in the file. The message at the end says what was left out.
+Some switches are off from the start, such as *collision*, *broken props*, and *shadow*. glTF has those layers too, hidden, and in Blender you tick their collections to see them. The sky of a track is hidden there as well: in the game it moves along with the camera. OBJ cannot hide a layer, so they are not in it: turn a switch on first to have its layer in the file. The message at the end says what was left out.
+
+From a file with many vehicles, both exports and *Export textures…* take the vehicles you see. All together, each is an object with its own name, side by side as in the view. One chosen in the list goes out alone, around its own center, and the file has its name: *TRAFFIC (Car taxi).glb*.
 
 The page of any file of a track exports the whole track, as you see it. With *Only this file* on, it exports the file alone. A file of lanes or cameras holds lines and points and no surfaces: Blender shows them while you work and leaves them out of a rendered picture. Choose glTF for these, because Blender opens no points from an OBJ.
 
@@ -46,4 +50,4 @@ They go in a new folder called *SRC export*, each named after its car or its tra
 
 ## Is it the same data?
 
-*Save … as it is…* copies the bytes. Sound is decoded once and never compressed again, and a movie's picture is copied without re-encoding. A PNG holds exactly the pixels the texture decodes to.
+*Save … as it is…* copies the bytes. Sound is decoded once and never compressed again, and a movie's picture is copied without re-encoding. So a movie keeps its console's format: the player that comes with Windows shows those of the Xbox and the PSP, but not those of the PlayStation 2, which are MPEG-2. VLC plays them all. A PNG holds exactly the pixels the texture decodes to.

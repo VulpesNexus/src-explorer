@@ -14,13 +14,18 @@ Prose cannot answer *"which pressing does this update patch?"* for the next
 artifact that arrives, and the corpus has one artifact that has been waiting on
 exactly that question since 2026-08-01.
 
-What is deliberately not here
------------------------------
-**The file table and the payload.** A title update's payload is an XEX delta
-patch and `bin.xex` already reads XEX2; a marketplace item's payload is
-whatever the publisher put in it. This module reads the header, which is the
-part that is the same in every package, and hands the payload's offset to
-whoever wants it.
+The files inside
+----------------
+`files` lists them and `read_file` hands one out. The package is a small file
+system of 4,096-byte blocks (STFS, documented by Free60): a list of files whose
+place the volume record at +0x379 states, and before every 170 blocks a table
+that holds each block's SHA-1 and the number of the next block of its file. So
+a wrong reading of the layout cannot pass: `read_file` checks every block it
+returns against its own SHA-1. Over the packages held, every block of every
+file agrees (2026-12-24: the disc's *System Update*, 23 files; both Burnout
+Revenge title updates, one `default.xexp` each; the seven car packages, whose
+one file is a 15-byte `Content.txt` that reads *ThisIsContent*: the cars they
+unlock are on the disc).
 
 **And a title update's media id is not in this header.** Field `+0x354` is
 *"media id"* in every published layout, and measured over every package this
@@ -106,6 +111,19 @@ Package = collections.namedtuple(
     "platform executable_type disc_number disc_in_set savegame_id "
     "title_name display_name payload_offset")
 
+#: One file of a package: `block` is the first of its blocks, and `parent` the
+#: index of the folder it is in, or -1.
+File = collections.namedtuple("File", "name size block parent folder")
+
+BLOCK = 0x1000
+OFF_HEADER_SIZE = 0x340
+OFF_VOLUME = 0x379              # descriptor size, then the fields below
+OFF_VOLUME_FLAGS = 0x37B        # bit 0: one hash table a group, not two
+OFF_LIST_BLOCKS = 0x37C         # u16, little-endian
+OFF_LIST_BLOCK = 0x37E          # u24, little-endian
+_GROUP = 0xAA                   # blocks a hash table speaks for
+_ENTRY = 0x40                   # bytes a file's record takes in the list
+
 
 def sniff(blob):
     return len(blob) >= 4 and blob[:4] in MAGICS
@@ -161,3 +179,68 @@ def payload_xex_offset(blob):
     a package with no XEX is a fact about the package.
     """
     return blob.find(b"XEX2", 0x1000)
+
+
+class _Volume(object):
+    """The blocks of one package, each checked against its stated SHA-1."""
+
+    def __init__(self, blob):
+        self.blob = blob
+        header = struct.unpack_from(">I", blob, OFF_HEADER_SIZE)[0]
+        self.first = (header + BLOCK - 1) // BLOCK * BLOCK
+        self.tables = 1 if blob[OFF_VOLUME_FLAGS] & 1 else 2
+
+    def _place(self, number, table):
+        """Where block `number` starts, or the hash table that lists it.
+
+        Every group of 170 blocks has its table (or two) in front of it, every
+        170 groups one more in front of theirs."""
+        group, higher = number // _GROUP, number // (_GROUP * _GROUP)
+        before = (group + (0 if table else 1)) * self.tables
+        if group:
+            before += (higher + 1) * self.tables
+        if higher:
+            before += self.tables
+        return self.first + (before + (group * _GROUP if table else number)
+                             ) * BLOCK
+
+    def read(self, number):
+        """`(the block, the number of the next one)`."""
+        at = self._place(number, False)
+        entry = self._place(number, True) + number % _GROUP * 0x18
+        block, says = self.blob[at:at + BLOCK], self.blob[entry:entry + 0x18]
+        if len(says) < 0x18 or hashlib.sha1(block).digest() != says[:0x14]:
+            raise ValueError("block %d of the package does not match its own "
+                             "SHA-1" % number)
+        return block, int.from_bytes(says[0x15:0x18], "big")
+
+    def chain(self, number, count):
+        out = []
+        for _ in range(count):
+            block, number = self.read(number)
+            out.append(block)
+        return b"".join(out)
+
+
+def files(blob):
+    """Every `File` of the package, in the order it lists them."""
+    count = struct.unpack_from("<H", blob, OFF_LIST_BLOCKS)[0]
+    first = int.from_bytes(blob[OFF_LIST_BLOCK:OFF_LIST_BLOCK + 3], "little")
+    listing, out = _Volume(blob).chain(first, count), []
+    for at in range(0, len(listing), _ENTRY):
+        row = listing[at:at + _ENTRY]
+        if not row[0]:
+            break
+        flags = row[0x28]
+        out.append(File(row[:flags & 0x3F].decode("latin1"),
+                        struct.unpack_from(">I", row, 0x34)[0],
+                        int.from_bytes(row[0x2F:0x32], "little"),
+                        struct.unpack_from(">h", row, 0x32)[0],
+                        bool(flags & 0x80)))
+    return out
+
+
+def read_file(blob, entry):
+    """The bytes of one `File`."""
+    count = (entry.size + BLOCK - 1) // BLOCK
+    return _Volume(blob).chain(entry.block, count)[:entry.size]

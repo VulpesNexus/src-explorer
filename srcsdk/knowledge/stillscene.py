@@ -38,6 +38,13 @@ BELOW = (3.0, 10.0, 30.0)
 _CELL = 16.0
 _SAMPLES = 400
 
+#: The points one face of the track's floor may lie over, and all of them
+#: together (:func:`track_ground`). A damaged file can hold a corner at 1e33,
+#: and every point under its face would take all the memory there is. Over
+#: eight tracks of Burnout 1, 2, and 3 the widest face lies over 4,806 points,
+#: and all of a track's over 785,111 at most [measured 2026-12-25].
+FACE_POINTS, ALL_POINTS = 100_000, 2_000_000
+
 
 def _role(scene, at):
     return str((scene.mesh_extras_for(at) or {}).get("srcsdk.object_role")
@@ -45,10 +52,19 @@ def _role(scene, at):
 
 
 def _faces(scene, placement):
-    """`(triangle, a, b, c)` for each face of one placement, in the world."""
+    """`(triangle, a, b, c)` for each face of one placement, in the world. A
+    face with a corner that is no place at all is left out."""
     points = scene.world_vertices(placement)
     for t in scene.meshes[placement[0]].triangles:
-        yield t, points[t.a], points[t.b], points[t.c]
+        a, b, c = points[t.a], points[t.b], points[t.c]
+        if _placed(a, b, c):
+            yield t, a, b, c
+
+
+def _placed(a, b, c):
+    """Whether all nine numbers are numbers, and none is without end."""
+    total = sum(a) + sum(b) + sum(c)
+    return total - total == 0.0
 
 
 def _normal(a, b, c):
@@ -131,16 +147,29 @@ def over_the_sky(scene, clear):
         for t, a, b, c in _faces(scene, placement):
             low, high = min(a[0], b[0], c[0]), max(a[0], b[0], c[0])
             near, far = min(a[2], b[2], c[2]), max(a[2], b[2], c[2])
-            for i in range(int(low // _CELL), int(high // _CELL) + 1):
-                for j in range(int(near // _CELL), int(far // _CELL) + 1):
-                    for row in asked.get((i, j), ()):
-                        if row[5] and _material(mesh, t) != row[3]:
-                            y = _height(a, b, c, row[0], row[2])
-                            if y is not None and y <= row[1] + TOUCHING:
-                                row[5] = False
+            for rows in _under(asked, range(int(low // _CELL),
+                                            int(high // _CELL) + 1),
+                               range(int(near // _CELL),
+                                     int(far // _CELL) + 1)):
+                for row in rows:
+                    if row[5] and _material(mesh, t) != row[3]:
+                        y = _height(a, b, c, row[0], row[2])
+                        if y is not None and y <= row[1] + TOUCHING:
+                            row[5] = False
     return frozenset(
         name for name, rows in answers.items() if rows and
         sum(r[4] for r in rows if r[5]) >= BARE_SHARE * sum(r[4] for r in rows))
+
+
+def _under(cells, across, along):
+    """What `cells`, `{(i, j): rows}`, holds in a rectangle of them. A face
+    wider than all there is asks each cell once, and not every place under it:
+    a damaged corner may be at 1e33."""
+    wide = across.stop - across.start, along.stop - along.start
+    if wide[0] * wide[1] > len(cells):
+        return [rows for (i, j), rows in cells.items()
+                if i in across and j in along]
+    return [cells[i, j] for i in across for j in along if (i, j) in cells]
 
 
 def sky_below(scene, picture):
@@ -250,23 +279,44 @@ UNDER, SPACING = 0.3, 6.0
 _BLOCK = 8
 
 
+class _Ground(dict):
+    """`{block: {(i, j): heights}}` of a track's floors, and in `steep` the
+    points that lie under a face too steep for one, such as a cliff."""
+
+    def __init__(self, floors, steep):
+        super().__init__(floors)
+        self.steep = steep
+
+
 def track_ground(scene):
     """The track's own floors, for :func:`laid_under`: their heights at points
-    `SPACING` apart, by block of points."""
+    `SPACING` apart, by block of points. A face too wide for a floor is none
+    (`FACE_POINTS`)."""
     out = collections.defaultdict(lambda: collections.defaultdict(list))
+    left, steep = ALL_POINTS, set()
     for at, placement in enumerate(scene.placements()):
         if _role(scene, at) in NO_GROUND | {"water"}:
             continue
         for _t, a, b, c in _faces(scene, placement):
             n = _normal(a, b, c)
-            if abs(n[1]) <= 0.5 * math.hypot(*n):
+            floor = abs(n[1]) > 0.5 * math.hypot(*n)
+            across, along = _steps(a[0], b[0], c[0]), _steps(a[2], b[2], c[2])
+            # `len` of a range ends at 2 ** 63.
+            points = max(0, across.stop - across.start) \
+                * max(0, along.stop - along.start)
+            if points > min(FACE_POINTS, left):
                 continue
-            for i in _steps(a[0], b[0], c[0]):
-                for j in _steps(a[2], b[2], c[2]):
+            left -= points
+            for i in across:
+                for j in along:
                     y = _height(a, b, c, i * SPACING, j * SPACING)
-                    if y is not None:
+                    if y is None:
+                        continue
+                    if floor:
                         out[i // _BLOCK, j // _BLOCK][i, j].append(y)
-    return {block: dict(rows) for block, rows in out.items()}
+                    else:
+                        steep.add((i, j))
+    return _Ground({block: dict(rows) for block, rows in out.items()}, steep)
 
 
 def _steps(*values, beside=0):
@@ -286,19 +336,43 @@ def _floors(ground, unseen, a, b, c):
     across, along = _steps(a[0], b[0], c[0], beside=1), \
         _steps(a[2], b[2], c[2], beside=1)
     out = {}
-    for left in range(across.start // _BLOCK, (across.stop - 1) // _BLOCK + 1):
-        for near in range(along.start // _BLOCK, (along.stop - 1) // _BLOCK + 1):
-            for (i, j), heights in ground.get((left, near), {}).items():
-                if i not in across or j not in along:
-                    continue
-                x, z = i * SPACING, j * SPACING
-                y = a[1] - (n[0] * (x - a[0]) + n[2] * (z - a[2])) / n[1]
-                reach = (REACH_UNSEEN if any(
-                    volume.contains((x, y, z)) for volume in unseen) else REACH)
-                close = [h for h in heights if -REACH <= y - h <= reach]
-                if close:
-                    out[i, j] = min(close), y - min(close)
+    for block in _under(ground, *(
+            range(side.start // _BLOCK, (side.stop - 1) // _BLOCK + 1)
+            for side in (across, along))):
+        for (i, j), heights in block.items():
+            if i not in across or j not in along:
+                continue
+            x, z = i * SPACING, j * SPACING
+            y = a[1] - (n[0] * (x - a[0]) + n[2] * (z - a[2])) / n[1]
+            close = [h for h in heights if -REACH <= y - h <= REACH_UNSEEN]
+            # The volumes are asked only where their answer counts.
+            if close and y - min(close) > REACH and not any(
+                    volume.contains((x, y, z)) for volume in unseen):
+                close = [h for h in close if y - h <= REACH]
+            if close:
+                out[i, j] = min(close), y - min(close)
     return out
+
+
+def _crest(ground, p):
+    """Whether a hillside of the track's own ends at a place: one of the four
+    points around it has nothing of the track, and the floors up to two points
+    away differ in height."""
+    x, z = math.floor(p[0] / SPACING), math.floor(p[2] / SPACING)
+    steep = REACH_UNSEEN + 2 * SPACING
+
+    def floor(i, j):
+        """The height of the floor there that is on this hill, or None."""
+        return next((h for h in ground.get(
+            (i // _BLOCK, j // _BLOCK), {}).get((i, j), ())
+            if abs(p[1] - h) <= steep), None)
+
+    if all(floor(i, j) is not None or (i, j) in ground.steep
+           for i in (x, x + 1) for j in (z, z + 1)):
+        return False
+    heights = [h for i in range(x - 1, x + 3) for j in range(z - 1, z + 3)
+               for h in (floor(i, j),) if h is not None]
+    return bool(heights) and max(heights) - min(heights) > REACH
 
 
 def laid_under(mesh, ground, unseen=()):
@@ -311,11 +385,13 @@ def laid_under(mesh, ground, unseen=()):
     Lake's far ground lay up to six units over the start line. Large faces are
     cut into small ones there and bent down under the real surface, and those
     a level part of the track covers on all sides go, so what is seen beside
-    the track and behind it stays where it was.
+    the track and behind it stays where it was. On a hillside a corner past the
+    end of the track's own mesh stays too: bent down there, the piece left a
+    slit of sky along the crest it carries on (`Coast`, 2026-12-25).
     """
     from ..model import mesh as mesh_mod
     points = [tuple(p) for p in mesh.vertices]
-    split, faces, bent, halved = {}, [], {}, set()
+    split, faces, bent, halved, crest = {}, [], {}, set(), {}
 
     def middle(i, j):
         key = (i, j) if i < j else (j, i)
@@ -348,16 +424,22 @@ def laid_under(mesh, ground, unseen=()):
             heights, above = zip(*here.values())
             level = max(heights) - min(heights) <= REACH
             for p in (a, b, c):
-                down = p[1] - min(heights) if level else 0.0
-                bent[p] = max(down + UNDER, max(above) + UNDER,
-                              bent.get(p, 0.0))
+                if p not in crest:
+                    crest[p] = _crest(ground, p)
+                if not crest[p]:
+                    down = p[1] - min(heights) if level else 0.0
+                    bent[p] = max(down + UNDER, max(above) + UNDER,
+                                  bent.get(p, 0.0))
             # Over a hillside it stays, or sky shows along the crest.
             if not level or len(here) < len(across) * len(along):
                 faces.append(mesh_mod.Triangle(i, j, k, material))
 
     for t in mesh.triangles:
-        divide(t.a, t.b, t.c, t.material, _floors(
-            ground, unseen, *(points[i] for i in (t.a, t.b, t.c))))
+        corners = [points[i] for i in (t.a, t.b, t.c)]
+        if _placed(*corners):
+            divide(t.a, t.b, t.c, t.material, _floors(ground, unseen, *corners))
+        else:
+            faces.append(t)
     if not bent:
         return None
     # A face beside a cut one takes the new corners on their common edge, or

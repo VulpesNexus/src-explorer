@@ -736,9 +736,28 @@ def overlay_batches(data, visible):
     """The visible inspection-overlay batches, in batch order, the lanes
     before what lies on them: a start line is one point among thousands."""
     parts = {p.index: p for p in data.parts}
-    return sorted(((b, parts.get(b.part)) for b in data.batches
-                   if b.part in visible and is_inspection_overlay(parts.get(b.part), b)),
-                  key=lambda row: row[0].count <= MARK_FEW)
+    return marks_in_order((b, parts.get(b.part)) for b in data.batches
+                           if b.part in visible and is_inspection_overlay(parts.get(b.part), b))
+
+
+def marks_in_order(rows) -> list:
+    return sorted(rows, key=lambda row: row[0].count <= MARK_FEW)
+
+
+def mark_runs(rows, selected=(), dimmed=()) -> list[tuple]:
+    """``[(kind, start, count, color, size, alpha)]`` for the rows of
+    :func:`overlay_batches`. Marks that look the same and lie side by side in
+    the buffer are one: the lanes of a Burnout 1 track are 1,570 pieces."""
+    runs = []
+    for b, part in rows:
+        look = (b.kind, (1.0, 1.0, 1.0) if b.part in selected else mark_rgb(part, b),
+                mark_size(b), 0.4 if is_dimmed(b.part, dimmed) else 1.0)
+        if runs and runs[-1][0] == look and runs[-1][1] + runs[-1][2] == b.start:
+            runs[-1][2] += b.count
+        else:
+            runs.append([look, b.start, b.count])
+    return [(kind, start, count, color, size, alpha)
+            for (kind, color, size, alpha), start, count in runs]
 
 
 def draw_lists(data, visible, eye, materials=None):
@@ -762,46 +781,141 @@ def draw_lists(data, visible, eye, materials=None):
     base passes on equality and the later authored material wins, as the
     game's GEQUAL-with-write overlays do.
     """
-    parts = {p.index: p for p in data.parts}
-    # The sky is not in the world: it is drawn first, around the eye
-    # (sky_batches), and a click never lands on it.
-    visible = set(visible) - set(getattr(data, "sky_parts", None) or ())
-    visible -= unseen_backdrops(data, visible, eye)
-    materials = materials if materials is not None else {m.name: m for m in data.materials}
-    ranks = getattr(data, "submission_order", None)
-    if ranks is not None and len(ranks) != len(data.batches):
-        ranks = None
-    early = getattr(data, "submission_early", None) or ()
-    opaque, clear = [], []
-    for position, b in enumerate(data.batches):
-        if b.part not in visible:
-            continue
-        part = parts.get(b.part)
-        if is_inspection_overlay(part, b):
-            continue                    # drawn last, over the scene (overlay_batches)
-        alpha = part_opacity(part) if part else 1.0
-        native_mode, _cutoff = draw_alpha(part, materials.get(b.material))
-        blend = (bool(equation(part)) or
-                 (native_mode or getattr(materials.get(b.material), "alpha_mode", "")) == "BLEND")
-        phase = getattr(getattr(part, "draw_state", None), "render_pass", None) or 0
-        rank = ranks[position] if ranks is not None else None
-        if is_wire(part, b) or (
-                (b.kind == "tri" or equation(part)) and (alpha < 0.999 or blend)
-                and not (rank is not None and position in early)):
-            if rank is not None:
-                key = (phase, 0, rank, position)
+    return DrawOrder(data, materials).lists(visible, eye)
+
+
+class DrawOrder:
+    """The order :func:`draw_lists` and :func:`draw_passes` state, worked out
+    once for a scene and asked for each picture.
+
+    While a camera turns, two things of it change: which far scenery is held
+    back (:func:`unseen_backdrops`), and the place of the see-through pieces
+    that no file ranks, which stand by their distance. All the rest was worked
+    out again for every piece of every picture until 2026-12-25, and that was
+    most of the time a whole track took.
+
+    ``batches`` are the scene's own, in their order, where a renderer has laid
+    its buffer out anew and they start elsewhere in it (:meth:`sequence`).
+    """
+
+    def __init__(self, data, materials=None, batches=None) -> None:
+        self.data = data
+        self.batches = data.batches if batches is None else batches
+        self.parts = {p.index: p for p in data.parts}
+        self.materials = (materials if materials is not None
+                          else {m.name: m for m in data.materials})
+        self._alphas: dict = {}
+        self._sky = frozenset(getattr(data, "sky_parts", None) or ())
+        ranks = getattr(data, "submission_order", None)
+        if ranks is not None and len(ranks) != len(self.batches):
+            ranks = None
+        early = getattr(data, "submission_early", None) or ()
+        opaque, ranked, self._loose, self.marks = [], [], [], []
+        for position, b in enumerate(self.batches):
+            part = self.parts.get(b.part)
+            if is_inspection_overlay(part, b):
+                self.marks.append((b, part))
+                continue                # drawn last, over the scene (overlay_batches)
+            alpha = part_opacity(part) if part else 1.0
+            material = self.materials.get(b.material)
+            blend = (bool(equation(part)) or
+                     (self.alpha_of(part, material)[0]
+                      or getattr(material, "alpha_mode", "")) == "BLEND")
+            phase = getattr(getattr(part, "draw_state", None), "render_pass", None) or 0
+            rank = ranks[position] if ranks is not None else None
+            if is_wire(part, b) or (
+                    (b.kind == "tri" or equation(part)) and (alpha < 0.999 or blend)
+                    and not (rank is not None and position in early)):
+                own = b.kind == "tri" and blended_depth_write(data, position, part)
+                single = own and BLEND_DEPTH_OFFSET is None
+                row = (phase, b, part, alpha, single, own and not single, False)
+                if rank is not None:
+                    ranked.append(((phase, rank, position), row))
+                else:
+                    self._loose.append((position, part.center if part else (0, 0, 0), row))
             else:
-                center = part.center if part else (0, 0, 0)
-                d = sum((center[i] - eye[i]) ** 2 for i in range(3))
-                key = (phase, 1, -d, position)
-            clear.append((key, b, part, alpha))
-        else:
-            key = (phase, 0, rank, position) if rank is not None else (phase, 1, 0, position)
-            opaque.append((key, b, part, alpha))
-    opaque.sort(key=lambda row: row[0])
-    clear.sort(key=lambda row: row[0])
-    return ([(k[0], b, p, a) for k, b, p, a in opaque],
-            [(k[0], b, p, a) for k, b, p, a in clear])
+                own = early_depth_write(data, position, part)
+                row = (phase, b, part, alpha, True if own is None else own, False, False)
+                opaque.append(((phase, 0, rank, position) if rank is not None
+                               else (phase, 1, 0, position), row))
+        opaque.sort(key=lambda entry: entry[0])
+        ranked.sort(key=lambda entry: entry[0])
+        self._opaque = [row for _key, row in opaque]
+        self._ranked = [row for _key, row in ranked]
+        self._phases = sorted({row[0] for row in self._opaque + self._ranked}
+                              | {row[0] for _at, _center, row in self._loose})
+        self._shown = None
+        self._fixed: dict = {}
+
+    def alpha_of(self, part, material) -> tuple:
+        """:func:`draw_alpha`, which reads two things of a piece and no more:
+        a track has thousands of pieces and a few hundred such pairs."""
+        key = id(getattr(part, "draw_state", None)), id(material)
+        got = self._alphas.get(key)
+        if got is None:
+            got = self._alphas[key] = draw_alpha(part, material)
+        return got
+
+    def _drawn(self, visible, eye):
+        """The parts to draw. The sky is not in the world: it is drawn first,
+        around the eye (:func:`sky_batches`), and a click never lands on it."""
+        held = unseen_backdrops(self.data, visible, eye)
+        if self._shown is None or self._shown[0] is not visible or self._shown[1] != held:
+            self._shown = visible, held, frozenset(visible) - self._sky - held
+            self._fixed = {}
+        return self._shown[2]
+
+    def _by_distance(self, shown, eye) -> list:
+        """The see-through rows without a rank, the farthest first."""
+        x, y, z = eye
+        rows = [(row[0], -((c[0] - x) ** 2 + (c[1] - y) ** 2 + (c[2] - z) ** 2), at, row)
+                for at, c, row in self._loose if row[1].part in shown]
+        rows.sort(key=lambda entry: entry[:3])
+        return [row for _phase, _distance, _at, row in rows]
+
+    def lists(self, visible, eye) -> tuple[list, list]:
+        """:func:`draw_lists`."""
+        shown = self._drawn(visible, eye)
+        clear = [row for row in self._ranked if row[1].part in shown] + self._by_distance(shown, eye)
+        clear.sort(key=lambda row: row[0])
+        return ([row[:4] for row in self._opaque if row[1].part in shown],
+                [row[:4] for row in clear])
+
+    def phases(self, visible, eye, shapes=()) -> list[tuple[int, list, list]]:
+        """The rows of :func:`draw_passes`, ``(phase, fixed, loose)``: those of
+        a phase whose order no camera changes, and after them the others.
+        ``fixed`` is one and the same list until something else is shown."""
+        shown = self._drawn(visible, eye)
+        fixed = self._fixed.get(id(shapes))
+        if fixed is None or fixed[0] is not shapes:
+            rows = {phase: ([], [], []) for phase in self._phases}
+            for row in self._opaque:
+                b = row[1]
+                if b.part in shown:
+                    rows[row[0]][0].append(row)
+                    if b.kind == "tri" and b.material in shapes:
+                        rows[row[0]][1].append(row[:4] + (False, False, True))
+            for row in self._ranked:
+                if row[1].part in shown:
+                    rows[row[0]][2].append(row)
+            fixed = self._fixed[id(shapes)] = shapes, {
+                phase: core + fringe + ranked
+                for phase, (core, fringe, ranked) in rows.items()}
+        loose: dict = {}
+        for row in self._by_distance(shown, eye):
+            loose.setdefault(row[0], []).append(row)
+        return [(phase, fixed[1][phase], loose.get(phase, [])) for phase in self._phases]
+
+    def sequence(self) -> list[int]:
+        """The positions of the triangle pieces as they are drawn, with all of
+        them shown: in a buffer laid out like this, pieces that follow each
+        other in the picture lie side by side."""
+        place = {id(b): at for at, b in enumerate(self.batches)}
+        rows = {phase: [] for phase in self._phases}
+        for row in self._opaque + self._ranked + [row for _at, _c, row in self._loose]:
+            rows[row[0]].append(place[id(row[1])])
+        listed = [at for phase in self._phases for at in rows[phase]]
+        return [at for at in listed if self.batches[at].kind == "tri"]
 
 
 #: ``glPolygonOffset(factor, units)`` of the depth-only pass that gives a
@@ -970,23 +1084,9 @@ def draw_passes(data, visible, eye, materials=None, shapes=()):
     thinner than a pixel is neither lost nor a solid bar then. The second time
     writes no depth, so nothing behind it goes missing.
     """
-    opaque, clear = draw_lists(data, visible, eye, materials)
-    positions = {id(b): i for i, b in enumerate(data.batches)}
-    rows = []
-    for phase in sorted({row[0] for row in opaque + clear}):
-        for draw_phase, b, part, alpha in opaque:
-            if draw_phase == phase:
-                early = early_depth_write(data, positions[id(b)], part)
-                rows.append((phase, b, part, alpha, True if early is None else early, False, False))
-        rows.extend((phase, b, part, alpha, False, False, True)
-                    for draw_phase, b, part, alpha in opaque
-                    if draw_phase == phase and b.kind == "tri" and b.material in shapes)
-        for draw_phase, b, part, alpha in clear:
-            if draw_phase == phase:
-                own = b.kind == "tri" and blended_depth_write(data, positions[id(b)], part)
-                single = own and BLEND_DEPTH_OFFSET is None
-                rows.append((phase, b, part, alpha, single, own and not single, False))
-    return rows
+    return [row for _phase, fixed, loose
+            in DrawOrder(data, materials).phases(visible, eye, shapes)
+            for row in fixed + loose]
 
 
 def early_depth_write(data, batch_position: int, part) -> bool | None:

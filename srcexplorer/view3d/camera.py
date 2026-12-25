@@ -213,6 +213,52 @@ class Camera:
                                 abs(sum(a * b for a, b in zip(r, p))) / across - away)
         return replace(out, distance=max(least, 1e-4) * 1.03)
 
+    def around(self, boxes, aspect: float = 1.5,
+               keep_orientation: bool = True) -> "Camera":
+        """The nearest place from which every one of ``boxes`` is in view.
+
+        For things that stand apart, such as the vehicles of one file: a sphere
+        around a street of cars and the airliner behind it is mostly air, and
+        backing off until it fits made each car a speck. The eye goes where the
+        four sides of the picture touch the outermost corners, and what it
+        turns about is in the middle of the picture, among the things most of
+        them are near.
+        """
+        out = self if keep_orientation else replace(
+            self, yaw=math.radians(20.0), pitch=math.radians(18.0))
+        r, u, f = replace(out, target=(0.0, 0.0, 0.0), distance=1.0).basis()
+
+        def along(axis, point):
+            return sum(a * b for a, b in zip(axis, point))
+        corners = [(x, y, z) for lo, hi in boxes for x in (lo[0], hi[0])
+                   for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+        up = math.tan(self.fov / 2.0)
+        sides, back = [], float("inf")
+        for axis, half in ((r, up * max(0.1, aspect)), (u, up)):
+            points = [(along(axis, p), along(f, p)) for p in corners]
+            more = max(a - half * d for a, d in points)
+            less = max(-a - half * d for a, d in points)
+            back = min(back, -(more + less) / (2.0 * half))
+            sides.append(points)
+        depths = sorted(along(f, lo) + along(f, hi) for lo, hi in boxes)
+        middle = depths[len(depths) // 2] / 2.0
+        # A little air at the rim, as `frame` leaves.
+        distance = max(1e-4, middle - back) * 1.05
+        eye, place = middle - distance, []
+        for points in sides:        # as much air on the one side as the other
+            low, high = min(a for a, _d in points), max(a for a, _d in points)
+            for _step in range(40):
+                at = (low + high) / 2.0
+                off = [(a - at) / max(1e-6, d - eye) for a, d in points]
+                low, high = (at, high) if max(off) > -min(off) else (low, at)
+            place.append((low + high) / 2.0)
+        spans = [max(p[k] for p in corners) - min(p[k] for p in corners)
+                 for k in range(3)]
+        radius = max(1e-4, math.sqrt(sum(s * s for s in spans)) / 2.0)
+        return replace(out, radius=radius, distance=distance, target=tuple(
+            place[0] * r[k] + place[1] * u[k] + middle * f[k]
+            for k in range(3)))
+
     def standing(self, eye, direction, lo, hi) -> "Camera":
         """On the road, looking along ``direction`` and a little down it, in
         a scene of which ``lo``/``hi`` is the overview. What the eye turns

@@ -17,6 +17,7 @@ timer on this thread, so every callback below already runs on the UI thread.
 from __future__ import annotations
 
 import fnmatch
+import gc
 import os
 import sys
 import time
@@ -286,6 +287,7 @@ class Shell(QMainWindow):
         # It takes up to 0.2 s, so it waits until the new page is drawn.
         self._room = QTimer(self, singleShot=True, interval=400)
         self._room.timeout.connect(self._let_go)
+        self._closed_heavy = False
         self._document_key = None
         self._workspace_subjects = {}
         self._research_origin = None
@@ -1132,8 +1134,12 @@ class Shell(QMainWindow):
         return node
 
     def close_selection(self) -> None:
-        """Ctrl+W closes the current document, preserving the open source."""
-        if self.document_strip.tabs.currentIndex() >= 0:
+        """Ctrl+W closes the selected tabs, or the current one, and leaves the
+        game open."""
+        selected = self.document_strip.tabs.selected()
+        if len(selected) > 1:
+            self.close_documents(selected)
+        elif self.document_strip.tabs.currentIndex() >= 0:
             self.close_document(self.document_strip.tabs.currentIndex())
 
     def source_shown(self) -> Node | None:
@@ -1520,7 +1526,11 @@ class Shell(QMainWindow):
         entry = self._document_cache.get(key)
         refresh = (node is not None and node.kind in ("settings", *self.addon.fresh_kinds)) or (entry is not None and (entry[3] != stamp or entry[4][0] != signature[0])) or (
             previous is node and not self._restoring_document)
-        if entry is not None and not refresh and node is not None:
+        waits = entry is not None and node is not None \
+            and node.kind == nodes.ASSET and self.session.gave_back(node.address)
+        if waits:
+            self._read_again(node, entry[0], refresh)
+        if entry is not None and (waits or not refresh) and node is not None:
             widget, verbs, state, _, _ = entry
             qss.wake(widget)
             if entry[4] != signature:
@@ -1534,11 +1544,12 @@ class Shell(QMainWindow):
             if getattr(widget, "fill_in", None) is not None:
                 self._connect_again(node)
             self.addon.restore_page_state(self, node, state)
+            if waits and refresh:
+                self._document_cache[key] = entry       # still to be built
         else:
             self.verbs = []
             ctx = self._context_for(node)
             ctx.drafts = self.editing.for_document(key)
-            self.addon.context(self, ctx, node)
             task = _current_task(entry[0]) if entry is not None else ""
             facet = _facets(entry[0]) if entry is not None else None
             facet = facet.tabText(facet.currentIndex()) if facet else ""
@@ -1614,6 +1625,12 @@ class Shell(QMainWindow):
             return
         if name == "Research":
             self._remember_research_origin()
+            if self._shown is not None and self._shown.kind == nodes.ASSET:
+                # The page of the file on screen. The last page of Research
+                # was shown before, with this file's bytes under that one's
+                # name (2026-12-25).
+                self.show_research()
+                return
         # The workspace a person is in already: its first page, not the thing
         # they are looking at. A game that would not open is no place to
         # come back to either.
@@ -1749,6 +1766,11 @@ class Shell(QMainWindow):
     #: track that was looked at used to be kept until its tab was closed.
     KEPT_TRIANGLES = 1_500_000
 
+    #: From how many triangles on the file behind a page out of sight gives
+    #: back what it holds decoded, which its view has a copy of. For a track
+    #: of Burnout Revenge that is 180 to 390 MB; a car reads too fast to tell.
+    HEAVY_FILE = 100_000
+
     def _let_go(self) -> None:
         """Take the scenes back from the pages not looked at for longest. The
         pages stay as they were left, with everything on them, and read the
@@ -1764,6 +1786,8 @@ class Shell(QMainWindow):
             for view in page.findChildren(viewport.Viewport):
                 weight = view.weight()
                 held += weight
+                if weight > self.HEAVY_FILE:
+                    self.session.let_go(view.source)
                 if weight and held > self.KEPT_TRIANGLES and \
                         not self.editing.unfinished(key) and view.let_go():
                     held -= weight
@@ -1773,6 +1797,33 @@ class Shell(QMainWindow):
                     home = page.parentWidget()
                     page.setParent(None)
                     page.setParent(home)
+        if self._closed_heavy:
+            # A page and what works for it hold each other, so Python keeps
+            # both until it next looks for such rings: 250 to 570 MB after a
+            # track, for as long as nothing else happens. This takes 0.2 s.
+            self._closed_heavy = False
+            gc.collect()
+
+    def _read_again(self, node: Node, page: QWidget, build: bool) -> None:
+        """The file of a page that is shown again, on a worker: what it gave
+        back takes a second or two. A page that has to be built again, for
+        *Advanced* for one, stays as it was until then."""
+        asset = self.session.asset(node.address)
+
+        def read(_surface) -> None:
+            getattr(asset, "previews")
+
+        def done(_none) -> None:
+            if build and self._document is page:
+                self._set_document(node)
+        self.bridge.run(read, name="reading %s again" % node.display,
+                        key=node.address, on_done=done)
+
+    def _is_heavy(self, page: QWidget) -> bool:
+        viewport = sys.modules.get("srcexplorer.view3d.viewport")
+        return viewport is not None and any(
+            view.weight() > self.HEAVY_FILE
+            for view in page.findChildren(viewport.Viewport))
 
     def close_document(self, index: int) -> None:
         key = self.document_strip.tabs.tabData(index)
@@ -1790,6 +1841,9 @@ class Shell(QMainWindow):
             if entry[0] is self._document:
                 self.doc_lay.removeWidget(self._document)
                 self._document = None
+            if self._is_heavy(entry[0]):
+                self._closed_heavy = True
+                self._room.start()
             discard(entry[0])
         self._release_closed_file(route[0] if route else None)
         if not getattr(self, "_closing_document_batch", False):
@@ -1902,7 +1956,7 @@ class Shell(QMainWindow):
     def _context_for(self, node: Node | None) -> DocumentContext:
         target = node if node is not None else Node(kind="home", key="home",
                                                     display="Home")
-        return DocumentContext(
+        ctx = DocumentContext(
             node=target, tokens=self.tokens, session=self.session,
             bridge=self.bridge, navigator=self.nav, prefs=self.prefs,
             playback=getattr(self, "playback", None),
@@ -1921,6 +1975,9 @@ class Shell(QMainWindow):
             media_navigation_state=lambda n=target: (
                 self._media_neighbor(n, -1) is not None,
                 self._media_neighbor(n, 1) is not None))
+        # Here and not at one caller: a menu asks for a context too.
+        self.addon.context(self, ctx, node)
+        return ctx
 
     def notify(self, message: str, folder: str = "") -> None:
         """Window-level completion feedback survives navigation and document
@@ -2147,10 +2204,17 @@ class Shell(QMainWindow):
             self.source.model.touched(node)
             self.source.by_kind.touched(node)
             self.source.refresh_problem_state()
-        if self.nav.selected is node:
-            self.inspector.show_node(node, view)
-        if not self._filled_in(node, view) and self._shown is node:
-            self._set_document(node)
+        try:
+            if self.nav.selected is node:
+                self.inspector.show_node(node, view)
+            if not self._filled_in(node, view) and self._shown is node:
+                self._set_document(node)
+        except Exception as exc:                                 # noqa: BLE001
+            # The reader answered and the page of its answer broke. Without
+            # the answer the page can be built, and choosing the file asks
+            # for it again.
+            self._views.pop(node.address, None)
+            self._asset_failed(node, exc)
 
     def _filled_in(self, node: Node, view) -> bool:
         """Whether this file's page took the second half of its open.
@@ -2205,7 +2269,21 @@ class Shell(QMainWindow):
                     and not self.session.at_work_on(node.address):
                 self._opening_stopped(node)
             return
+        if node.address in self._views:
+            # The file is open, and it was the look around it that failed: a
+            # page with a car on it is not thrown away for that.
+            self._own_fault(node, err)
+            halt = getattr(self._document, "halt", None)
+            if halt is not None and self._shown is node:
+                halt(lambda: self._connect_again(node), "not_looked")
+            return
         self._asset_failed(node, err)
+
+    @staticmethod
+    def _own_fault(node: Node, err):
+        """``err`` with a title, a cause, and a way on, whoever raised it."""
+        from ..adapter import AdapterError                      # noqa: PLC0415
+        return AdapterError.own_fault(err, "opening this file", node.display)
 
     def _opening_stopped(self, node: Node) -> None:
         """*Stop* ended the opening of the file on screen. Its page went on
@@ -2223,6 +2301,13 @@ class Shell(QMainWindow):
         self._set_document(node)
 
     def _asset_failed(self, node: Node, err) -> None:
+        """The page and the row of a file that did not open.
+
+        An error nobody expected has no sentence of its own. Its banner could
+        not be drawn, and the page said that SRC was opening the file for
+        good (2026-12-25).
+        """
+        err = self._own_fault(node, err)
         node.state = getattr(err, "user_word", "") or "failed"
         node.sentence = getattr(err, "cause", "")
         self.nav.nodeUpdated.emit(node)
@@ -2621,6 +2706,35 @@ class Shell(QMainWindow):
 
         self.bridge.run(run, name="List assets across open games",
                         key="source-by-kind", on_done=done, cancellable=True)
+
+    def gather_files(self, done) -> None:
+        """Every file of the open games, for the search: ``done`` gets
+        ``(game's name, row)`` for each. Walked once for the games that are
+        open, and kept until others are."""
+        games = self.nav.game_nodes() if self.nav else []
+        asked = tuple((game.key, id(game.data)) for game in games)
+        kept = getattr(self, "_files_kept", None)
+        if not games or (kept is not None and kept[0] == asked):
+            done(kept[1] if games else [])
+            return
+        session = self.session
+        sources = [(game.display, game.data) for game in games]
+
+        def run(surface):
+            found: list = []
+            for name, source in sources:
+                found += [(name, row) for row in walk_game(
+                    session, source, limit=max(1, 20000 - len(found)),
+                    report=surface.report, surface=surface)]
+            return found
+
+        def finish(rows) -> None:
+            self._files_kept = (asked, rows)
+            done(rows)
+
+        self.bridge.run(run, name="List the files of the open games",
+                        key="source-by-kind", on_done=finish,
+                        on_error=lambda _exc: done([]), cancellable=True)
 
     # ----------------------------------------------------------- responsive
     def resizeEvent(self, event) -> None:                       # noqa: N802

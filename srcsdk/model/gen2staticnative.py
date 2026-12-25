@@ -170,7 +170,8 @@ NATIVE_LINE_LIST = 4
 #: exactly the materials whose PS2 `ALPHA_1` blends (water apart), bit 1 on
 #: exactly those whose PS2 `TEST_1` rejects a zero alpha. And *decoded* from
 #: the code that reads them, `CB4TrackRenderer::SetMaterial` of the Xbox 360
-#: prototype (2006-02-07, whose .pdb names it; image offset 0x164700) and its
+#: prototype (2006-02-07, whose .pdb names it; image offset 0x164700; the same
+#: in the six retail programs, `tools.x360rules`) and its
 #: Burnout 3 Xbox twin (default.xbe file offset 0x29BD4): bit 0 turns blending
 #: on (bit 12 source alpha, bit 13 additive), bit 1 rejects a zero alpha, bit 5
 #: turns culling off, bit 9 scrolls the texture, bit 10 masks depth writes.

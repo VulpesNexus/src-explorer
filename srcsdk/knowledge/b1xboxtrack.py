@@ -76,7 +76,7 @@ SHARED_FOLDER, SHARED_DICTIONARY = "misc", "texture.dic"
 #: alternative.
 ALPHA_REFERENCE = 0x40
 
-#: `scene`, `images` (`[ImageTrack]`, labelled by the names the scene uses),
+#: `scene`, `images` (`[ImageTrack]`, labeled by the names the scene uses),
 #: `notes` (`{subject: sentence}`), and `files`, the addresses that were read.
 #: `gaps` holds the notes that name something missing, for a person to read.
 Track = collections.namedtuple("Track", "scene images notes files gaps")

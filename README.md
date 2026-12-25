@@ -1,8 +1,10 @@
-# SRC Explorer
+# ![SRC Explorer: your one-stop shop for everything Burnout](header.png)
 
 Open a Burnout game and look at everything in it: cars in every color, tracks, textures, movies, music, sounds, fonts, text, and the bytes of any file. Everything you can see, you can export.
 
 It only reads. Nothing here changes a game, a disc image, or a save.
+
+**This is a beta.** A few mistakes are still likely, and [a report](srcexplorer/guides/REPORT_A_PROBLEM.md) of one helps.
 
 ## Get it
 
