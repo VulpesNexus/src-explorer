@@ -209,7 +209,15 @@ import sys
 #:                     *Vehicles* lists the traffic after the cars.
 #:                     An exported track has solid wet roads and seas, and
 #:                     its far ground gives way to the road.
-EXPLORER_VERSION = "1.18.0"
+#: 1.18.1  2026-12-25  The beta again, after its first day in use: a file with
+#:                     another kind's name wears its own mark in the tree (a
+#:                     program's symbol list and Sony's online sign-in were
+#:                     marked as movies, and the movies of other demos as
+#:                     tracks); the other games on a magazine's disc are marked
+#:                     as not Burnout; a guide lists every build SRC knows; the
+#:                     font of a program exports with its dictionary on another
+#:                     drive.
+EXPLORER_VERSION = "1.18.1"
 
 #: How finished that version is, in the word a person reads after the number, or
 #: `""` for a finished one. The number stays a number: file names, tags, and the
@@ -339,7 +347,7 @@ def companions():
 
 
 def explorer_version():
-    """The version as a person reads it: `1.18.0 beta`."""
+    """The version as a person reads it: `1.18.1 beta`."""
     return ("%s %s" % (EXPLORER_VERSION, EXPLORER_STAGE)).strip()
 
 

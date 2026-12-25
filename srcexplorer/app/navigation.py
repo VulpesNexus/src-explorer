@@ -446,7 +446,9 @@ class Navigator(QObject):
                     getattr(row, "internal_path", "") or child.name)
                 measured = self.session.view(child.address)
                 if getattr(measured, "content_family", ""):
-                    child.family = measured.content_family
+                    # Another game's file stays one, whatever it holds.
+                    if child.family != "foreign":
+                        child.family = measured.content_family
                     child.detail = plain(measured.kind_label)
             elif child.kind == nodes.CONTAINER:
                 # A folder wears a mark only when the whole of it is another

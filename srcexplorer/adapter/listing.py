@@ -24,7 +24,7 @@ import re
 from functools import lru_cache
 
 from . import bootstrap
-from .compose import format_label
+from .compose import described, format_label
 from .models import ChildRow
 
 bootstrap.ensure()
@@ -43,9 +43,10 @@ class _BuildPath(str):
     which would confuse two open builds with the same relative file name.
     """
 
-    def __new__(cls, path: str, build_key: str):
+    def __new__(cls, path: str, build_key: str, home: str = ""):
         obj = super().__new__(cls, path)
         obj.build_key = build_key
+        obj.home = home
         return obj
 
 
@@ -63,6 +64,16 @@ def _build_key(host: str, *, image: bool = False) -> str:
     return ""
 
 
+@lru_cache(maxsize=128)
+def _home(host: str, *, image: bool = False) -> str:
+    """The folder Burnout has on a disc of several games, where all of that disc
+    is open; ``""`` for any other game, and for a copy of that folder alone."""
+    folder = foreigngames.home(_build_key(host, image=image))
+    if not folder or image or os.path.isdir(os.path.join(host, folder)):
+        return folder
+    return ""
+
+
 #: Burnout Revenge keeps its cars by tier and region: ``PVEH/HIGH/AS/CAR1A.BGV``.
 _TIERED = re.compile(r"(?i)/pveh/([a-z]{4}/[a-z]+/car\w+)\.bgv$")
 
@@ -77,7 +88,7 @@ def car_of_path(internal_path: str) -> str:
 def disc_rows(image: str, directory: str, names: dict[str, str]
               ) -> tuple[ChildRow, ...]:
     rows = []
-    build_key = _build_key(image, image=True)
+    build_key, home = _build_key(image, image=True), _home(image, image=True)
     for e in discfs.listdir(image, directory):
         identity = car_of_path(e.internal_path)
         display = names.get(identity, "") if identity else ""
@@ -87,7 +98,7 @@ def disc_rows(image: str, directory: str, names: dict[str, str]
             size=None if e.is_dir else e.size, opens=not e.is_dir,
             identity=identity,
             detail="" if e.is_dir else format_label(e.internal_path),
-            internal_path=_BuildPath(e.internal_path, build_key),
+            internal_path=_BuildPath(e.internal_path, build_key, home),
             container=e.container))
     return tuple(rows)
 
@@ -104,7 +115,7 @@ def folder_rows(root: str, directory: str, names: dict[str, str]
     entries = [d for d in entries if d.name != corpus.META_DIR]
     entries.sort(key=lambda d: (not d.is_dir(), d.name.upper()))
     rows = []
-    build_key = _build_key(root)
+    build_key, home = _build_key(root), _home(root)
     for d in entries:
         internal = "/" + os.path.relpath(d.path, root).replace("\\", "/")
         identity = car_of_path(internal)
@@ -120,7 +131,7 @@ def folder_rows(root: str, directory: str, names: dict[str, str]
             locator=d.path, name=d.name, display=display or d.name,
             kind="dir" if is_dir else "file", size=size, opens=not is_dir,
             identity=identity, detail="" if is_dir else format_label(internal),
-            internal_path=_BuildPath(internal, build_key),
+            internal_path=_BuildPath(internal, build_key, home),
             container="folder"))
     return tuple(rows)
 
@@ -168,16 +179,17 @@ def format_family(path: str, *, is_dir: bool = False) -> str:
     """
     try:
         if foreigngames.is_foreign(getattr(path, "build_key", ""), path,
-                                   is_dir=is_dir):
+                                   is_dir=is_dir,
+                                   home=getattr(path, "home", "")):
             return "foreign"
         if is_dir:
             return ""
         if role.of_path(path).role == role.FOREIGN:
             return "foreign"
-        d = formats.describe(path)
+        label, word = described(path)
     except Exception:                                        # noqa: BLE001
         return ""
-    return _subsystem(path, (d[1] or "") if d else "")
+    return _subsystem(path, word)
 
 
 def member_rows(host: str, codec, members) -> tuple[ChildRow, ...]:
@@ -194,11 +206,11 @@ def member_rows(host: str, codec, members) -> tuple[ChildRow, ...]:
 
 
 def measured_family(asset) -> str:
-    """Content beats an extension when the identifier measured an executable.
+    """Content beats an extension when the identifier measured a program or a
+    movie: a `.PSS` opened on its own is a track by its name.
 
     Unidentified content returns no override; path-only listing remains cheap.
     """
     detected = getattr(getattr(asset, "verdict", None), "detected", None)
-    if getattr(detected, "family", "") == "executable":
-        return "executable"
-    return ""
+    family = getattr(detected, "family", "")
+    return family if family in ("executable", "video") else ""

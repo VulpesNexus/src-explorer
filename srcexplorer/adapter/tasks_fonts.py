@@ -423,7 +423,12 @@ def fonts_in(locator: str) -> str:
 
 # -------------------------------------------------------------- writes ---
 def _rel(path: str, companion: str) -> str:
-    rel = os.path.relpath(companion, os.path.dirname(os.path.abspath(path)))
+    try:
+        rel = os.path.relpath(companion, os.path.dirname(os.path.abspath(path)))
+    except ValueError:
+        # Another drive has no relative path, and the export stopped there
+        # until 2026-12-25, with the right dictionary chosen.
+        rel = os.path.basename(companion)
     return rel.replace("\\", "/")
 
 

@@ -1,6 +1,6 @@
 # What to expect from each game
 
-SRC Explorer reads *Burnout*, *Burnout 2: Point of Impact*, *Burnout 3: Takedown*, *Burnout Revenge*, *Burnout Legends*, and *Burnout Dominator* on every console they came out on, with their demos and the known prototypes. *Burnout Paradise* and *Burnout CRASH!* use other formats.
+SRC Explorer reads *Burnout*, *Burnout 2: Point of Impact*, *Burnout 3: Takedown*, *Burnout Revenge*, *Burnout Legends*, and *Burnout Dominator* on every console they came out on, with their demos and the known prototypes: [the builds SRC knows](BUILDS.md) lists them all. *Burnout Paradise* and *Burnout CRASH!* use other formats.
 
 Every file on a disc opens. When SRC knows what a file holds, you see it: a car, a track, a picture, a sound, a movie, a text. When it does not, you see the file's bytes, and you can still save it as it is.
 
@@ -44,7 +44,7 @@ Some sound lists name more sounds than the file holds. Those rows stay in the li
 
 ## Files of other games
 
-Several discs carry demos of other games, such as *Need for Speed: Underground* on *Burnout 3*. SRC lists their files, marks them with a gray dot, and opens what it can. It was not made for them.
+Several discs carry demos of other games, such as *Need for Speed: Underground* on *Burnout 3*, and a magazine's disc holds Burnout in a folder beside them. SRC lists their files, marks them with a gray dot, and opens what it can. It was not made for them.
 
 ## Speed
 

@@ -67,6 +67,8 @@ GUIDES = (
      "What each export writes, and what opens it."),
     ("What to expect from each game", "WHAT_TO_EXPECT.md", "reference",
      "What SRC reads of each game and platform, and what it does not."),
+    ("The builds SRC knows", "BUILDS.md", "reference",
+     "Every release, demo, and prototype it was checked with, by number."),
     ("Report a problem", "REPORT_A_PROBLEM.md", "reference",
      "What to send when something looks wrong."),
 )

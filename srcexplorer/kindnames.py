@@ -168,6 +168,8 @@ PLAIN: dict[str, str] = {
     # -- movies -------------------------------------------------------------
     "MPEG-2 video": "Movie",
     "MPEG program stream": "Movie",
+    "INTRO2 pack (named .m2v; not MPEG video)":
+        "Other data under a movie's name",
     "Xbox media video": "Movie",               # .xmv, on Xbox and Xbox 360
     "Xbox video (XMV)": "Movie (Xbox)",
     "PSP movie": "Movie (PSP)",
@@ -278,6 +280,42 @@ PLAIN: dict[str, str] = {
 }
 
 
+#: Files whose name belongs to another kind of file, which a list says without
+#: opening them. ``core.formats.describe`` answers what the *name* claims, and
+#: a page sets that beside what the file holds; a list has room for one answer,
+#: and it was the wrong one: a program's symbol list and Sony's online sign-in
+#: wore the mark of a movie, and the movies of other demos that of a track.
+#: Measured on 2026-12-25 over the 68,124 files of all 109 builds: the first
+#: two rules name 79 files and the third 72, each of them what it says, and no
+#: other file. The third starts at the root of a disc, so a track opened from
+#: a folder of somebody's own called *Videos* stays one.
+_NAMED_OTHERWISE = tuple((re.compile(pattern, re.I), label, word)
+                         for pattern, label, word in (
+    (r"(?:^|[/\\])intro[23][a-z]{0,2}\.m2v$",
+     "INTRO2 pack (named .m2v; not MPEG video)", "executable"),
+    (r"(?:^|[/\\])b4extern\.pmf$",
+     "Binary link map (264-byte records)", "executable"),
+    (r"^/(?:monsters/mov|rof/data/video|sce_dd/movies|socom/run/movies|"
+     r"hitman2|ratchet|rf2/data/movies|s2assets|videos|atvdemo/movies|"
+     r"dogslife|swbfront/data|frdss/trailers|ribbitk/movie|cv3d2/pss|"
+     r"genjisa/movie)/.*\.pss$",
+     "MPEG program stream", "video"),
+))
+_SET_ASIDE = re.compile(r"(\.\w+)\.(?:old|new)$", re.I)
+
+
+def named_otherwise(path: str) -> tuple[str, str] | None:
+    """``(label, subsystem)`` of a file whose name is known to mislead."""
+    return next(((label, word) for pattern, label, word in _NAMED_OTHERWISE
+                 if pattern.search(path)), None)
+
+
+def set_aside(path: str) -> str:
+    """The name a file had before somebody set it aside: *EA_Games.xmv* for
+    *EA_Games.xmv.new*."""
+    return _SET_ASIDE.sub(r"\1", path)
+
+
 #: Labels the SDK composes for one file, and what is left of each: a file
 #: named as one kind and holding another, the reader's own name, and what a
 #: program is.
@@ -301,6 +339,8 @@ def plain(label: str) -> str:
     (*Car model · variant*); two parts that come to the same words are one
     (*RenderWare Stream · Wave Bank*)."""
     text = _READER.sub("", label or "")
+    if text in PLAIN:                   # one label has "(named .m2v" of its own
+        return PLAIN[text]
     says = _SAYS.match(text)
     if says:
         holds, name = plain(says.group(1)), plain(says.group(2))

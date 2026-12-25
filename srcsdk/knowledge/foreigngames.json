@@ -1,4 +1,62 @@
 {
+  "beside": {
+    "0b2ed5b2b55f9dede44d76aff16b9685fd56647a8ff8c93102505377676cee58": {
+      "build": "Burnout Revenge (Demo) (PAL) (2005-07-01) (Xbox)",
+      "folder": "burnout4"
+    },
+    "11ea28feb5df000f3a6fb3f213495f05a8d07fbc4f49e9fed1611dab9a4bec30": {
+      "build": "Burnout Revenge (Demo) (NTSC-U) (2005-06-17) (Xbox)",
+      "folder": "burnout4"
+    },
+    "16f01a3a4950a2f1e4741fd82e3e3578c9c32c9d26a748948cbf8a789df4089c": {
+      "build": "Burnout 3 (Demo) (NTSC-U) (2004-11-16) (Xbox)",
+      "folder": "burnout3"
+    },
+    "17634b1e35be50d7e0b8438f200ccc619fbfe2e36c40ae355e9a91d53f7b2a25": {
+      "build": "Burnout 3 (Demo) (NTSC-U) (2004-11-03) (Xbox)",
+      "folder": "burnout3"
+    },
+    "420768beb9a0f8fe0137675e1e6ac6e9f77de5213dd7b43409ce3bbaa63ba6d8": {
+      "build": "Burnout Revenge (Demo) (PAL) (2005-06-21) (PS2)",
+      "folder": "burnout2"
+    },
+    "832e5b72bb354b6984e467daf44aa1c15727802a79dbf39c660a0bf17055d4fb": {
+      "build": "Burnout Revenge (Demo) (NTSC-U) (2005-05-29) (Xbox)",
+      "folder": "burnout/b4"
+    },
+    "8a05a3c37087c7d32383e78b3c5c7949a59ec4dc1a4b160ff5d083023470cfba": {
+      "build": "Burnout Revenge (Demo) (NTSC-U) (SCUS-97492) (PS2)",
+      "folder": "burnout4"
+    },
+    "8e1903a61370b750aeb1d589d79c252c92d9489268bc50ca917c5bfac9357d95": {
+      "build": "Burnout 2 (Demo) (PAL) (SCED-50748) (PS2)",
+      "folder": "burnout2"
+    },
+    "ad4ce152e09afa9883a305770868f5565a5ba78300e09c644a0ee682aceebcd5": {
+      "build": "Burnout 3 (Demo) (PAL) (SCED-52785) (PS2)",
+      "folder": "burnout3"
+    },
+    "b2b24d81f82bec2d831ee705987c77b69dda393c57a6b6b2ea22154e4ef3fc81": {
+      "build": "Burnout 1 (Demo) (PAL) (2001-12-17) (PS2)",
+      "folder": "burnout"
+    },
+    "d126ff4639f4c848362c284300a51fb35d306173218916f363ef1d8e0a0fb1d4": {
+      "build": "Burnout 2 (Demo) (NTSC-U) (SCUS-97190) (PS2)",
+      "folder": "burnout2"
+    },
+    "d9b097196acd4b46ea27d65b75db0306f2a3bd6bf112da7c77827711edd6c574": {
+      "build": "Burnout Revenge (Demo) (PAL) (2005-06-29) (PS2)",
+      "folder": "burnout4"
+    },
+    "d9d40f680900683aa7f34a2a72f18731452b9e85bd83c3a4168699228cecd879": {
+      "build": "Burnout 3 (Demo) (NTSC-U) (SCUS-97418) (PS2)",
+      "folder": "burnout3"
+    },
+    "f072d20f1b8c0f0da90debe6d5cbf646f30c177493cbfed0bf28a4177ff12f26": {
+      "build": "Burnout Revenge (Demo) (NTSC-U) (2005-06-22) (PS2)",
+      "folder": "burnout/b4"
+    }
+  },
   "build_count": 20,
   "builds": {
     "081aff783fc79afa7c41a1d826fdca61bb40b1d262686ca3e2049919ff6dedab": {

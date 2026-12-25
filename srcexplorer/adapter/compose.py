@@ -125,13 +125,22 @@ def diagnosis_view(note) -> DiagnosisView:
                          unlocks=note.unlocks or "", detail=note.detail or "")
 
 
-def format_label(name: str) -> str:
-    """``core.formats.describe`` — the stem before the extension, or ``""``."""
+def described(name: str) -> tuple[str, str]:
+    """``(label, subsystem)`` of a file by its path alone, for a list:
+    ``core.formats.describe``, except for a name that is known to mislead."""
+    known = kindnames.named_otherwise(name)
+    if known is not None:
+        return known
     try:
-        d = formats.describe(name)
+        d = formats.describe(kindnames.set_aside(name))
     except Exception:                                        # noqa: BLE001
-        return ""
-    return d[0] if d else ""
+        return "", ""
+    return (d[0], d[1] or "") if d else ("", "")
+
+
+def format_label(name: str) -> str:
+    """What a list calls a file, or ``""``."""
+    return described(name)[0]
 
 
 def level_label(loc) -> str:

@@ -26,7 +26,7 @@ It needs 64-bit Windows 10 or 11, and your own copy of a game: a disc image (*.i
 | *Burnout Revenge* | PlayStation 2, Xbox, Xbox 360 |
 | *Burnout Dominator* | PlayStation 2, PSP |
 
-*Burnout Paradise* and *Burnout CRASH!* use other formats and are not supported.
+[The builds SRC knows](srcexplorer/guides/BUILDS.md) lists every release, demo, and prototype by its number. *Burnout Paradise* and *Burnout CRASH!* use other formats and are not supported; [Credits and related projects](CREDITS.md) names tools for them.
 
 3D scenes go out as glTF, which Blender opens without an add-on. Pictures go out as PNG, sounds as WAV, and movies as MKV.
 
@@ -37,6 +37,10 @@ They are inside the program, under *Learn*, and [here](srcexplorer/guides). Star
 ## Problems and questions
 
 [Report a problem](srcexplorer/guides/REPORT_A_PROBLEM.md) says what to send. Please never attach game files.
+
+## Credits and related projects
+
+[CREDITS.md](CREDITS.md) says whose work made this one possible, and where to look for what SRC Explorer does not do, such as playing or changing the games.
 
 ## About this repository
 

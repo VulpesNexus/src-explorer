@@ -48,6 +48,7 @@ import collections
 import copy
 import hashlib
 import os
+import re
 import threading
 
 #: The registration import: a codec registers by being imported, and
@@ -772,6 +773,11 @@ class OpenAsset(object):
             return self.codec.title
         if v is None or v.detected is None:
             return declared
+        # Seventeen files of the corpus were named after a reader that had not
+        # read them (2026-12-25): a WipEout archive was a *Ghost recording*.
+        reader = READ_BY.search(v.detected.label)
+        if reader and self.codec is not None and reader[1] != self.codec.name:
+            return self.codec.title
         if not v.mismatched:
             return declared if v.declared is not None else v.detected.label
         return "%s  (named %s)" % (v.detected.label, declared)
@@ -791,8 +797,11 @@ class OpenAsset(object):
 
 #: Codecs that know a file by every record in it, where a probe of its first
 #: bytes knows nothing or errs. The symbol lists of three programs were called
-#: a movie (`B4Extern.pmf`, by its name) and a ghost recording (`B3DEBUG.MAP`).
-READ_WHOLE = ("binmap",)
+#: a movie (`B4Extern.pmf`, by its name) and a ghost recording (`B3DEBUG.MAP`),
+#: and 72 movies of other demos (`.PSS`) a track, which played all the same.
+READ_WHOLE = ("binmap", "mpeg-ps")
+#: The reader a detected label names.
+READ_BY = re.compile(r"\(read by the ([\w-]+) codec\)")
 
 #: The platform a codec `Context` is given when **nothing** witnessed one --
 #: no probe answered for this content and no directory names a platform.

@@ -2184,7 +2184,7 @@ class Shell(QMainWindow):
         changed = detail != node.validation_detail
         node.validation_detail = detail
         family = getattr(view, "content_family", "")
-        if family and node.family != family:
+        if family and node.family not in (family, "foreign"):
             node.family = family
             node.detail = plain(view.kind_label)
             if getattr(self, "source", None) is not None:
