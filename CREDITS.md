@@ -29,6 +29,10 @@ The people and projects below explained how something in the games works, and ea
 
 If your work belongs here and is missing, or you would like to be named differently, please [open an issue](../../issues).
 
+## AI assistance
+
+Reverse engineering was heavily assisted by Claude Code (Anthropic) and Codex (OpenAI).
+
 ## What SRC Explorer does not do
 
 These are projects by others, except the first. They were not tested with SRC Explorer and have their own terms.
