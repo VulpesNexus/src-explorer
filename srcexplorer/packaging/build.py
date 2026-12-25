@@ -461,6 +461,10 @@ def build(out: str, python: str = "", clean: bool = False,
     if clean:
         cmd.insert(3, "--clean")
     env = dict(os.environ)
+    # The caller's modules are not the program's. A hidden run of the tests puts
+    # a silent `winsound` first (`_suite/quiet`), and 1.18.0, built in one,
+    # carried it in place of Python's own.
+    env.pop("PYTHONPATH", None)
     env["SRC_FREEZE_REPORT"] = os.path.join(out, "prune-report.txt")
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["SRC_FREEZE_SURFACE"] = surface.EXPLORE if exploring else ""

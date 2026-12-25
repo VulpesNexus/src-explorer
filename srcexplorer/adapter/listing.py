@@ -210,7 +210,12 @@ def measured_family(asset) -> str:
     movie: a `.PSS` opened on its own is a track by its name.
 
     Unidentified content returns no override; path-only listing remains cheap.
+    Music on Xbox (``.wma``) is in the container of its movies and begins like
+    one, so there only a stream of pictures makes a movie.
     """
     detected = getattr(getattr(asset, "verdict", None), "detected", None)
     family = getattr(detected, "family", "")
+    if family == "video" and getattr(detected, "probe", "") == "asf" and not (
+            asset.model is not None and asset.model.ordered("video")):
+        return ""
     return family if family in ("executable", "video") else ""

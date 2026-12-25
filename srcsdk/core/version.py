@@ -217,7 +217,10 @@ import sys
 #:                     as not Burnout; a guide lists every build SRC knows; the
 #:                     font of a program exports with its dictionary on another
 #:                     drive.
-EXPLORER_VERSION = "1.18.1"
+#: 1.18.2  2026-12-25  A song of the Xbox games stays a sound once it is
+#:                     opened. 1.18.1 then marked it as a movie, because their
+#:                     movies are in the same container.
+EXPLORER_VERSION = "1.18.2"
 
 #: How finished that version is, in the word a person reads after the number, or
 #: `""` for a finished one. The number stays a number: file names, tags, and the
@@ -347,7 +350,7 @@ def companions():
 
 
 def explorer_version():
-    """The version as a person reads it: `1.18.1 beta`."""
+    """The version as a person reads it: `1.18.2 beta`."""
     return ("%s %s" % (EXPLORER_VERSION, EXPLORER_STAGE)).strip()
 
 

@@ -1,4 +1,4 @@
-# ![SRC Explorer: your one-stop shop for everything Burnout](header.png)
+# ![SRC Explorer: your one-stop shop for everything Burnout](header.jpg)
 
 Open a Burnout game and look at everything in it: cars in every color, tracks, textures, movies, music, sounds, fonts, text, and the bytes of any file. Everything you can see, you can export.
 
